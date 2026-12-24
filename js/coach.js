@@ -1,12 +1,14 @@
 /* Sección Coach: pizarra táctica, diagnóstico, simulador de decisiones y jugadores. */
 
 /* Cómo se dibuja cada habilidad en la pizarra, en orden Q E C X:
-   p punto, h humo, z zona (el borde ajusta el tamaño), l muro o cable (dos extremos), m dirección en la que mira, f lanzamiento (desde, hasta) */
+   p punto, h humo, z zona (el borde ajusta el tamaño), l muro o cable (dos extremos), m dirección en la que mira, f lanzamiento (desde, hasta),
+   - no se coloca: armas, curaciones, impulsos y mejoras propias, que no se ofrecen */
 const FORMA = {
-  Astra: 'zhzl', Breach: 'fffm', Brimstone: 'zhzz', Chamber: 'mpzm', Clove: 'zhpp', Cypher: 'hmlp', Deadlock: 'zzzf', Fade: 'zzfm', Gekko: 'ffzf', Harbor: 'lhzl',
-  Hush: 'fzff', Iso: 'fplf', Jett: 'pfhp', 'KAY/O': 'fzzz', Killjoy: 'zmzz', Miks: 'fhzm', Neon: 'fflp', Omen: 'fhfp', Phoenix: 'zflp', Raze: 'pzff', Reyna: 'pppp',
-  Sage: 'zplp', Skye: 'ffzf', Sova: 'ffff', Tejo: 'fzfl', Veto: 'zzpp', Viper: 'hlzz', Vyse: 'lmzz', Waylay: 'fpzm', Yoru: 'fffp'
+  Astra: 'zhzl', Breach: 'fffm', Brimstone: 'zhzz', Chamber: '-pz-', Clove: 'zh--', Cypher: 'hml-', Deadlock: 'zzzf', Fade: 'zzfm', Gekko: 'ffzf', Harbor: 'lhzl',
+  Hush: 'fzff', Iso: 'f-lf', Jett: '--h-', 'KAY/O': 'fzzz', Killjoy: 'zmzz', Miks: '-hzm', Neon: 'f-l-', Omen: 'fhfp', Phoenix: 'zflp', Raze: 'pzff', Reyna: '--p-',
+  Sage: 'z-l-', Skye: 'ff-f', Sova: 'ffff', Tejo: 'fzfl', Veto: 'zzp-', Viper: 'hlzz', Vyse: 'lmzz', Waylay: '-pzm', Yoru: 'fff-'
 };
+const colocables = a => J.agentes[a].hab.filter(h => FORMA[a]?.['QECX'.indexOf(h.k)] !== '-');
 const formaDe = (a, k) => FORMA[a]?.['QECX'.indexOf(k)] || 'p';
 const COMO = {
   p: 'Pulsa el mapa para colocarla.', h: 'Pulsa donde cae el humo.', z: 'Pulsa el mapa para colocarla, o arrastra desde el centro para elegir el tamaño.',
@@ -94,9 +96,10 @@ const Coach = {
   ops() {
     $$('[data-her]').forEach(b => b.setAttribute('aria-pressed', b.dataset.her === this.her));
     this.mapa.svg.dataset.her = this.her;
+    if (!colocables(this.ag).some(h => h.k === this.tecla)) this.tecla = colocables(this.ag)[0].k;
     const txt = { mover: 'Arrastra fichas, habilidades y humos. Los puntos blancos cambian el tamaño o la dirección. Con el teclado: enfoca un elemento y usa las flechas; Supr lo quita.', hab: 'Elige el agente y la habilidad. ' + COMO[formaDe(this.ag, this.tecla)], agente: 'Elige agente y bando, luego pulsa el mapa.', humo: 'Pulsa donde cae el humo.', flecha: 'Arrastra desde el inicio hasta el destino.', trazo: 'Dibuja a mano alzada.', borrar: 'Pulsa cualquier elemento para quitarlo.', texto: 'Escribe la etiqueta y pulsa el mapa.' }[this.her];
     const txtPrev = $('#etq')?.value || '';
-    $('#ops').innerHTML = `<p class="nota">${txt}</p>` + (this.her === 'agente' || this.her === 'hab' ? pestanas([['a', 'Mi equipo'], ['e', 'Rival']], this.bando, 'data-b') + (this.her === 'hab' ? `<div class="poderes" role="group" aria-label="Habilidades de ${esc(this.ag)}">${J.agentes[this.ag].hab.map(h => `<button type="button" data-k="${h.k}" aria-pressed="${h.k === this.tecla}"><img src="${h.i || ''}" alt=""><span>${esc(h.n)}</span><kbd>${h.k}</kbd></button>`).join('')}</div>` : '') + `<div class="paleta">${Object.values(J.agentes).sort((a, b) => a.rol.localeCompare(b.rol) || a.n.localeCompare(b.n)).map(a => `<button data-ag="${esc(a.n)}" aria-pressed="${a.n === this.ag}" title="${esc(a.n)}"><img src="${a.cara}" alt="${esc(a.n)}"></button>`).join('')}</div>` : '') + (this.her === 'texto' ? `<label>Etiqueta<input id="etq" maxlength="40" value="${esc(txtPrev || 'Señal')}"></label>` : '');
+    $('#ops').innerHTML = `<p class="nota">${txt}</p>` + (this.her === 'agente' || this.her === 'hab' ? pestanas([['a', 'Mi equipo'], ['e', 'Rival']], this.bando, 'data-b') + (this.her === 'hab' ? `<div class="poderes" role="group" aria-label="Habilidades de ${esc(this.ag)}">${colocables(this.ag).map(h => `<button type="button" data-k="${h.k}" aria-pressed="${h.k === this.tecla}"><img src="${h.i || ''}" alt=""><span>${esc(h.n)}</span><kbd>${h.k}</kbd></button>`).join('')}</div>${colocables(this.ag).length < 4 ? `<p class="nota">No se colocan en el mapa: ${J.agentes[this.ag].hab.filter(h => !colocables(this.ag).includes(h)).map(h => esc(h.n) + ' (' + h.k + ')').join(', ')}.</p>` : ''}` : '') + `<div class="paleta">${Object.values(J.agentes).sort((a, b) => a.rol.localeCompare(b.rol) || a.n.localeCompare(b.n)).map(a => `<button data-ag="${esc(a.n)}" aria-pressed="${a.n === this.ag}" title="${esc(a.n)}"><img src="${a.cara}" alt="${esc(a.n)}"></button>`).join('')}</div>` : '') + (this.her === 'texto' ? `<label>Etiqueta<input id="etq" maxlength="40" value="${esc(txtPrev || 'Señal')}"></label>` : '');
   },
   dib() {
     const q = this.cq(), M = this.mapa, forma = (s, i) => {

@@ -33,8 +33,9 @@ const VistaAgentes = {
 
   tabs: [['resumen', 'Resumen'], ['habilidades', 'Habilidades'], ['lineups', 'Lineups'], ['combos', 'Combos'], ['armas', 'Armas'], ['counters', 'Counters'], ['videos', 'Videos']],
   ficha(caja, A, t, r) {
-    /* Setups solo aparece en los centinelas */
-    const tabs = PLAN[A.n] ? [...this.tabs.slice(0, 2), ['setups', 'Setups'], ...this.tabs.slice(2)] : this.tabs;
+    /* Cada agente muestra lo suyo: Setups en centinelas, One-ways en quienes ponen humos y Lineups en quienes lanzan proyectiles */
+    const hay = (...t) => clipsTipo(A.n, ...t).length > 0;
+    const tabs = this.tabs.flatMap(x => x[0] !== 'lineups' ? [x] : [...(PLAN[A.n] ? [['setups', 'Setups']] : []), ...(hay('oneway', 'humo') ? [['oneways', hay('oneway') ? 'One-ways' : 'Humos']] : []), ['lineups', hay('lineup') ? 'Lineups' : 'En el mapa']]);
     this.t = tabs.some(x => x[0] === t) ? t : 'resumen';
     const L = ordenados(), i = L.indexOf(A), url = x => '#/agentes/' + encodeURIComponent(x.n), ant = L.at(i - 1), sig = L[(i + 1) % L.length], fl = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
     caja.innerHTML = `<section class="heroe de-ficha">${escena(A)}<div class="ancho"><nav class="vecinos" aria-label="Otros agentes"><a class="btn" href="${url(ant)}">${fl('m15 5-7 7 7 7')}${esc(ant.n)}</a><a class="btn" href="${url(sig)}">${esc(sig.n)}${fl('m9 5 7 7-7 7')}</a></nav>
@@ -44,17 +45,28 @@ const VistaAgentes = {
     /* abre la pestaña activa a la vista en pantallas angostas */
     const act = $('.pestanas [aria-current]', caja); act.parentNode.scrollLeft = act.offsetLeft - 24;
   },
-  setups(c, A, K, G, u, r) { pintarSetups(c, A, r); },
+  setups(c, A, K, G, u, r) {
+    c.innerHTML = '<div id="plan"></div>' + (clipsTipo(A.n, 'setup').length ? '<section class="bloque"><h2>Clips de setups</h2><div id="exp"></div></section>' : '');
+    pintarSetups($('#plan'), A, r);
+    if ($('#exp')) new Explorador($('#exp'), { agente: A.n, tipos: ['setup'] });
+  },
+  oneways(c, A) {
+    const t = ['oneway', 'humo'].filter(x => clipsTipo(A.n, x).length);
+    c.innerHTML = `${t[0] === 'oneway' ? '<p class="idea">Un one-way te deja ver los pies del rival antes de que te vea. Si el rival se agacha o se acerca mucho, deja de servir.</p>' : ''}<div id="exp"></div>`;
+    new Explorador($('#exp'), { agente: A.n, tipos: t, tipo: t[0] });
+  },
   arma: n => { const a = J.armas?.[n]; return `<figure class="arma">${a ? `<img src="${a.i}" alt="">` : ''}<figcaption><b>${esc(n)}</b><span>${a ? (a.c ? a.c.toLocaleString('es-CL', { useGrouping: 'always' }) + ' créditos' : 'Gratis') : ''}</span></figcaption></figure>`; },
   resumen(c, A, K, G, u) {
-    const todos = clipsDe(A.n), vs = K.vs, uno = [];
+    const vs = K.vs, uno = [];
+    /* la muestra enseña lo que más usa este agente */
+    const [pest, tit, todos] = [['lineups', 'Lineups', clipsTipo(A.n, 'lineup')], ['oneways', clipsTipo(A.n, 'oneway').length ? 'One-ways' : 'Humos', clipsTipo(A.n, 'oneway', 'humo').sort((a, b) => (b.t === 'oneway') - (a.t === 'oneway'))], ['setups', 'Setups', clipsTipo(A.n, 'setup')]].sort((a, b) => b[2].length - a[2].length)[0];
     /* muestra: un clip por mapa, con los clips cortos primero */
     [...todos].sort((a, b) => (a.f > 0) - (b.f > 0)).forEach(x => { if (uno.length < 3 && !uno.some(y => y.m === x.m)) uno.push(x); });
     const clips = [...uno, ...todos.filter(x => !uno.includes(x))];
     c.innerHTML = `<div class="columnas"><div><h2>En combate</h2><p class="idea">${G.j}</p><div class="acciones">${['Q', 'E'].map(k => `<a class="btn con-icono" href="${u}/habilidades"><img src="${hab(A.n, k).i}" alt="">Ver ${k}</a>`).join('')}${PLAN[A.n] ? `<a class="btn principal" href="${u}/setups">Ver setups</a>` : ''}</div>
       <h2>Orden de compra</h2><div class="orden">${[...K.buy].map((k, i) => `<div><img src="${hab(A.n, k).i}" alt=""><span>${i + 1}.º <b>${k}</b></span></div>`).join('')}<div class="ulti"><img src="${hab(A.n, 'X').i}" alt=""><span>Definitiva <b>X</b></span></div></div><p>Prioridad: <b>${[...K.buy].join(' → ')}</b>. La X se carga con bajas, muertes y orbes.</p>
       <h2>Dificultad</h2><p>${['', 'Baja. Buena opción para aprender el juego.', 'Media. Pide coordinar tiempos con el equipo.', 'Alta. Conviene practicarlo en una partida personalizada antes de rankear.'][G.f]}</p></div>
-      <div><header><h2>Lineups</h2><a href="${u}/lineups">Ver ${clips.length > 3 ? 'los ' + clips.length : 'lineups'}</a></header><div class="clips tres-c" id="muestra">${clips.slice(0, 3).map((x, i) => `<button type="button" class="clip" data-clip="${i}">${mini(x)}<b>${esc(x.n)}</b><span class="datos">${esc(x.m)}</span></button>`).join('') || '<p class="nota">Aún no hay clips individuales. En la pestaña verás sus usos marcados en el mapa.</p>'}</div>
+      <div><header><h2>${clips.length ? tit : 'En el mapa'}</h2><a href="${u}/${clips.length ? pest : 'lineups'}">Ver ${clips.length > 3 ? 'los ' + clips.length : clips.length ? 'todos' : 'sus usos'}</a></header><div class="clips tres-c" id="muestra">${clips.slice(0, 3).map((x, i) => `<button type="button" class="clip" data-clip="${i}">${mini(x)}<b>${esc(x.n)}</b><span class="datos">${esc(x.m)}</span></button>`).join('') || '<p class="nota">${esc(A.n)} no lanza proyectiles con mira fija. En la pestaña verás sus usos marcados en el mapa.</p>'}</div>
       <header><h2>Armas</h2><a href="${u}/armas">Ver precios</a></header><div class="armas mini-a">${K.armas.map(this.arma).join('')}</div>
       <header><h2>Le cuesta contra</h2><a href="${u}/counters">Cómo jugarles</a></header><div class="contra">${vs.map(([n]) => `<a href="#/agentes/${encodeURIComponent(n)}"><img src="${cara(n)}" alt=""><b>${esc(n)}</b></a>`).join('')}</div></div></div>`;
     $('#muestra').onclick = e => { const b = e.target.closest('[data-clip]'); if (b) verClip(clips, +b.dataset.clip); };
@@ -67,7 +79,7 @@ const VistaAgentes = {
     /* suma los lineups de referencia que ya estaban en Mapas */
     const K = { l: [...K0.l, ...Object.entries(MAPAS).flatMap(([m, D]) => D.lineups.filter(l => l.a === A.n).map(l => [m, l.k, l.l, l.n, ...l.de, ...l.a2, l.d]))] };
     const mapas = ROTACION.filter(m => K.l.some(l => l[0] === m)); let m = mapas[0], i = 0;
-    c.innerHTML = `${clipsDe(A.n).length ? '<div id="exp"></div>' : `<p class="idea">No encontré clips de un solo lineup para ${esc(A.n)}. Estos son sus usos más valiosos en el mapa.</p>`}
+    c.innerHTML = `${clipsTipo(A.n, 'lineup').length ? '<div id="exp"></div>' : `<p class="idea">${esc(A.n)} no necesita lineups. Estos son sus usos más valiosos en el mapa.</p>`}
       <section class="bloque"><h2>Dónde usarla en el mapa</h2><div class="uso"><div class="lienzo" id="mini"></div><div><div class="pestanas" role="group" aria-label="Mapa">${mapas.map(x => `<button type="button" data-m="${x}">${x}</button>`).join('')}</div><div id="usos"></div><p class="nota">La flecha marca la zona de lanzamiento y el objetivo. Para la mira exacta, usa los clips.</p><p><a class="btn" href="#" id="mio">Agregar mi lineup</a></p></div></div></section>`;
     const pinta = () => {
       const l = K.l.filter(x => x[0] === m), x = l[i], M = crearMapa($('#mini'), m);
@@ -76,7 +88,7 @@ const VistaAgentes = {
       $('#usos').innerHTML = `<div class="lista-lineups" role="group" aria-label="Usos en ${m}">${l.map((y, n) => `<button type="button" data-u="${n}" aria-pressed="${n === i}"><img class="hab" src="${hab(A.n, y[1])?.i || ''}" alt=""><span><b>${y[3]}</b><small>${bandoTxt(y[2])} · ${esc(hab(A.n, y[1])?.n || '')}</small></span></button>`).join('')}</div><p class="idea">${x[8]}</p>`;
     };
     c.onclick = e => { const b = e.target.closest('[data-m],[data-u]'); if (!b) return; if (b.dataset.m) { m = b.dataset.m; i = 0; } else i = +b.dataset.u; pinta(); if (b.dataset.u) $(`[data-u="${i}"]`, c).focus(); };
-    if ($('#exp')) new Explorador($('#exp'), { agente: A.n, alElegir: v => { if (mapas.includes(v)) { m = v; i = 0; pinta(); } } });
+    if ($('#exp')) new Explorador($('#exp'), { agente: A.n, tipos: ['lineup'], alElegir: v => { if (mapas.includes(v)) { m = v; i = 0; pinta(); } } });
     pinta();
   },
   combos(c, A, K) {

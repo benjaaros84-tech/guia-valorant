@@ -1,7 +1,7 @@
 /* Sección Mapas: lectura, humos, jugadas, lineups, compos y videos sobre el mismo minimapa. */
 const VistaMapas = {
   e: { m: 'Summit', tab: 'lectura', i: 0, paso: 0, zona: 0, nombres: true, quiz: null, nuevo: null },
-  tabs: [['lectura', 'Lectura'], ['humos', 'Humos'], ['jugadas', 'Jugadas'], ['lineups', 'Lineups'], ['compos', 'Compos'], ['videos', 'Videos']],
+  tabs: [['lectura', 'Lectura'], ['humos', 'Humos'], ['jugadas', 'Jugadas'], ['lineups', 'Lineups y setups'], ['compos', 'Compos'], ['videos', 'Videos']],
   montar(caja, [mapa, tab]) {
     const e = this.e;
     this.parar();
@@ -163,7 +163,7 @@ const VistaMapas = {
     const mios = leer('lineups', []).filter(l => l.m === e.m), lista = [...D.lineups, ...mios], l = lista[e.i] || lista[0], h = hab(l.a, l.k);
     this.mapa.capa('extra').innerHTML = svgUtil([l.a, l.k, ...l.de, ...l.a2]);
     this.mapa.capa('fichas').innerHTML = svgFicha(l.a, ...l.de);
-    c.innerHTML = `<div class="lista-lineups" role="group" aria-label="Lineups">${lista.map((x, i) => `<button data-a="elegir" data-v="${i}" aria-pressed="${x === l}"><img src="${cara(x.a)}" alt=""><img class="hab" src="${hab(x.a, x.k)?.i || ''}" alt=""><span><b>${esc(x.n)}</b><small>${esc(x.a)} · ${x.l === 'atk' ? 'Ataque' : 'Defensa'}${x.id ? ' · Mío' : ''}</small></span></button>`).join('')}</div>
+    c.innerHTML = `<div class="lista-lineups" role="group" aria-label="Lineups">${lista.map((x, i) => `<button data-a="elegir" data-v="${i}" aria-pressed="${x === l}"><img src="${cara(x.a)}" alt=""><img class="hab" src="${hab(x.a, x.k)?.i || ''}" alt=""><span><b>${esc(x.n)}</b><small>${esc(x.a)} · ${x.id ? '' : (TIPOS[tipoDe(x.a, x.k)]?.[1] || 'uso').replace(/^./, q => q.toUpperCase()) + ' · '}${x.l === 'atk' ? 'Ataque' : 'Defensa'}${x.id ? ' · Mío' : ''}</small></span></button>`).join('')}</div>
       <button class="btn" data-a="nuevo">Agregar mi lineup</button>
       <h2>${esc(l.n)}</h2><p><b>${esc(l.a)}, ${esc(h?.n || l.k)} (${l.k}).</b> ${esc(l.d)}</p>
       ${l.img ? `<img class="captura" src="${esc(l.img)}" alt="Captura del lineup ${esc(l.n)}">` : ''}

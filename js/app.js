@@ -35,7 +35,7 @@ const plano = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCas
       ...FUERA.filter(va).map(m => ['#/lineups/' + m, J.mapas[m].foto, m, 'Lineups, fuera de rotación']),
       ...A.flatMap(a => a.hab.filter(h => va(h.n + ' ' + a.n)).map(h => ['#/agentes/' + u(a.n) + '/habilidades', h.i, h.n, a.n + ', ' + h.k])).filter(x => !va(x[3].split(',')[0])),
       ...Object.keys(PLAN).flatMap(a => Object.entries(SITIOS).flatMap(([m, o]) => Object.keys(o).map(s => [a, m, s]))).filter(([a, m, s]) => va(`setup ${a} ${m} sitio ${s}`) && /set/.test(plano(q.value))).map(([a, m, s]) => [`#/agentes/${a}/setups/${m}/${s}`, cara(a), `Setup en ${m}, sitio ${s}`, a]),
-      ...clipsDe('').filter(c => va(c.a + ' ' + c.m + ' ' + c.n + ' lineup')).map(c => [c, cara(c.a), c.n, c.a + ', ' + c.m])].slice(0, 9);
+      ...clipsDe('').filter(c => c.t && va(c.a + ' ' + c.m + ' ' + c.n + ' ' + TIPOS[c.t][1])).map(c => [c, cara(c.a), c.n, c.a + ', ' + c.m])].slice(0, 9);
     this_l = l; sel = -1; q.removeAttribute('aria-activedescendant');
     r.innerHTML = l.map((x, i) => `<button type="button" role="option" id="op${i}" tabindex="-1" data-i="${i}" aria-selected="false"><img src="${esc(x[1])}" alt=""><span><b>${esc(x[2])}</b>${esc(x[3])}</span></button>`).join('') || '<p>Sin resultados. Prueba con un agente, un mapa o una habilidad.</p>';
     r.hidden = false; q.setAttribute('aria-expanded', 'true');
