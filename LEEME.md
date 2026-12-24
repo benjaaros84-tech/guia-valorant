@@ -15,6 +15,7 @@ Necesita internet: imágenes, minimapas y textos de habilidades vienen de valora
 - `js/coach.js`: `FORMA` define cómo se dibuja cada habilidad en la pizarra (punto, humo, zona, muro, dirección o lanzamiento).
 - `js/datos-guia.js`: rondas, simulador, diagnóstico y videos generales.
 - `js/datos-oneways.js`: más one-ways, con el mismo formato y el canal al final.
+- Los nombres de los planos llevan su zona (`llamada` en `js/nucleo.js`) y su color (`.z-A`, `.z-B`, `.z-C` y `.z-Mid` en `css/app.css`).
 - `js/buscar.js`: búsqueda por palabras; `IGUAL` traduce términos en inglés y `LUGAR` dice a qué zona (A, B, C o Mid) pertenece cada sitio.
 - `js/humos.js`: pizarra de humos por agente. Los puntos salen de `humos` en `datos-mapas.js` y de `datos-humos.js`.
 - `js/lineups.js`: `TIPO` decide si una habilidad es lineup, muro o setup.

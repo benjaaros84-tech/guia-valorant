@@ -38,7 +38,7 @@ class Explorador {
   fila(f, t, ops, id = f) {
     const base = this.filtra(f);
     if (!ops.some(([v]) => v && (this.e[f] === v || base.some(x => x[f] === v)))) return '';
-    return `<div class="filtro ${f}"><span id="ft-${id}">${t}</span><div role="group" aria-labelledby="ft-${id}">${ops.map(([v, n, img]) => { const c = v ? base.filter(x => x[f] === v).length : base.length; return `<button type="button" data-f="${f}" data-v="${esc(v)}" aria-pressed="${this.e[f] === v}" ${c || this.e[f] === v ? '' : 'disabled'}>${img ? `<img src="${img}" alt="">` : ''}${n}<small>${c}</small></button>`; }).join('')}</div></div>`;
+    return `<div class="filtro ${f}"><span id="ft-${id}">${t}</span><div role="group" aria-labelledby="ft-${id}">${ops.map(([v, n, img]) => { const c = v ? base.filter(x => x[f] === v).length : base.length; return `<button type="button"${f === 'z' && v ? ` class="z-${v}"` : ''} data-f="${f}" data-v="${esc(v)}" aria-pressed="${this.e[f] === v}" ${c || this.e[f] === v ? '' : 'disabled'}>${img ? `<img src="${img}" alt="">` : ''}${n}<small>${c}</small></button>`; }).join('')}</div></div>`;
   }
   pintar() {
     const e = this.e, tengo = clipsTipo(this.fijo, ...this.tipos), b = buscarClips(tengo, this.q); this.todos = b.l;

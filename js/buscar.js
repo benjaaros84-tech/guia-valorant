@@ -4,7 +4,7 @@ const IGUAL = { smoke: 'humo', wall: 'muro', trap: 'trampa', trapwire: 'cable', 
 /* Zona a la que va cada clip o humo: A, B, C o Mid. Sale del nombre; LUGAR cubre los sitios que no la dicen */
 const ZONAS = [['A', 'A'], ['B', 'B'], ['C', 'C'], ['Mid', 'Medio']];
 const LUGAR = {
-  Summit: { Fuente: 'Mid', Curva: 'Mid' }, Bind: { Ventana: 'B' }, Haven: { Garaje: 'Mid', 'Puerta de Garaje': 'Mid', Alcantarilla: 'A' },
+  Summit: { Fuente: 'Mid', Curva: 'Mid' }, Bind: { Ventana: 'B' }, Haven: { Garaje: 'C', 'Puerta de Garaje': 'Mid', Alcantarilla: 'A' },
   Lotus: { 'Árbol': 'A', 'Raíces': 'A', Grava: 'C' }, Sunset: { 'Entrada a Patio': 'Mid', 'Entrada a Mercado': 'B', Tejado: 'Mid' }, Abyss: { Pasarela: 'Mid', Codo: 'Mid' },
   Ascent: { Pasarela: 'Mid', Enlace: 'Mid' }, Split: { Rampas: 'A', 'Salida de Garaje': 'B' }, Icebox: { Verde: 'B', Amarillo: 'B', Cinta: 'A', Azul: 'Mid' },
   Breeze: { Arcos: 'B', Esquina: 'B' }, Fracture: { 'Caída': 'A', Arcadia: 'B' }, Pearl: { Arte: 'A' }

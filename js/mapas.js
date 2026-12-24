@@ -14,7 +14,7 @@ const VistaMapas = {
       <div class="mesa">
         <section class="tablero" aria-label="Minimapa">
           <div class="lienzo" id="lienzo"></div>
-          <div class="pie-mapa"><label class="check"><input type="checkbox" id="verNombres" ${e.nombres ? 'checked' : ''}> Nombres de zonas</label><span class="leyenda" id="leyenda"></span></div>
+          <div class="pie-mapa"><label class="check"><input type="checkbox" id="verNombres" ${e.nombres ? 'checked' : ''}> Nombres de zonas</label><span class="zonas-ley">${ZONAS.filter(([z]) => J.mapas[e.m].sitios.some(s => s.r === z)).map(([z, n]) => `<span class="z-${z}">${n}</span>`).join('')}</span><span class="leyenda" id="leyenda"></span></div>
         </section>
         <section class="panel">
           <h1>${e.m}</h1><p class="idea">${D.idea}</p>

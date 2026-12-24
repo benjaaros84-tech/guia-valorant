@@ -33,7 +33,7 @@ function pintarHumos(c, A, [m0, z0] = []) {
     let i = 0;
     const del = setsHumo(m).filter(s => s.l === bando).map(s => ({ ...s, p: s.p.map(([x, y, n]) => ({ x, y, n, z: zonaHumo(m, s.n, n) })) })), cuantos = z => del.flatMap(s => s.p).filter(p => !z || p.z === z).length;
     if (zona && !cuantos(zona)) zona = '';
-    $('#zonas-h', c).innerHTML = [['', 'Todas'], ...ZONAS].filter(([z]) => cuantos(z)).map(([z, n]) => `<button type="button" data-hz="${z}" aria-pressed="${z === zona}">${n}<small>${cuantos(z)}</small></button>`).join('');
+    $('#zonas-h', c).innerHTML = [['', 'Todas'], ...ZONAS].filter(([z]) => cuantos(z)).map(([z, n]) => `<button type="button" class="${z && 'z-' + z}" data-hz="${z}" aria-pressed="${z === zona}">${n}<small>${cuantos(z)}</small></button>`).join('');
     sets = del.map(s => ({ ...s, p: s.p.filter(p => !zona || p.z === zona).map(p => ({ ...p, i: i++ })) })).filter(s => s.p.length);
     pon(sets[0]); M = crearMapa($('#tab-h', c), m, { nombres: true }); pinta();
   };

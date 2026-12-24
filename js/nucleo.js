@@ -57,7 +57,19 @@ async function cargarJuego() {
 }
 const hab = (a, k) => J.agentes[a]?.hab.find(h => h.k === k);
 const cara = a => J.agentes[a]?.cara || '';
-const llamada = s => (/^[ABC]$/.test(s.r) ? s.r + ' ' : s.r === 'Mid' ? 'Mid ' : '') + (s.n === 'Aparición' ? 'Base ' + s.r.toLowerCase() : s.n);
+/* nombre con su zona: «A Principal», «Sitio B», «Mid Superior» */
+const llamada = s => s.n === 'Aparición' ? (s.r === 'Defensores' ? 'Base defensora' : 'Base atacante') : !/^([ABC]|Mid)$/.test(s.r) ? s.n : s.n === 'Sitio' ? 'Sitio ' + s.r : s.r + ' ' + s.n;
+/* separa en vertical los nombres que se pisan */
+function acomodar(sitios) {
+  const l = sitios.map(s => ({ s, t: llamada(s), x: s.x, y: s.y })), ancho = o => o.t.length * .98;
+  for (let v = 0; v < 12; v++) for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) {
+    const a = l[i], b = l[j], dy = b.y - a.y;
+    if (Math.abs(a.x - b.x) < (ancho(a) + ancho(b)) / 2 && Math.abs(dy) < 2.3) { const k = (2.3 - Math.abs(dy)) / 2 * (dy < 0 ? -1 : 1); a.y -= k; b.y += k; }
+  }
+  /* que no se corten en los bordes del plano */
+  for (const o of l) o.x = Math.max(ancho(o) / 2, Math.min(100 - ancho(o) / 2, o.x));
+  return l;
+}
 
 /* ---------- Mapa SVG (100 x 100) ---------- */
 function crearMapa(caja, nombre, op = {}) {
@@ -65,13 +77,13 @@ function crearMapa(caja, nombre, op = {}) {
   caja.innerHTML = `<svg class="mapa" viewBox="0 0 100 100" role="img" aria-label="Minimapa de ${esc(nombre)}">
     <defs><marker id="punta" viewBox="0 0 6 6" refX="4.6" refY="3" markerWidth="4.4" markerHeight="4.4" orient="auto-start-reverse"><path d="M0 0 6 3 0 6Z" fill="context-stroke"/></marker>
     <clipPath id="cr" clipPathUnits="objectBoundingBox"><rect width="1" height="1" rx=".5"/></clipPath></defs>
-    <image href="${m.img}" width="100" height="100"/><g data-c="nombres"></g><g data-c="zonas"></g><g data-c="humos"></g><g data-c="lineas"></g><g data-c="fichas"></g><g data-c="extra"></g></svg>`;
+    <image href="${m.img}" width="100" height="100"/><g data-c="zonas"></g><g data-c="nombres"></g><g data-c="humos"></g><g data-c="lineas"></g><g data-c="fichas"></g><g data-c="extra"></g></svg>`;
   const svg = $('svg', caja);
   const capa = n => $(`[data-c=${n}]`, svg);
   const mapa = {
     svg, capa,
     punto(e) { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse()); return [Math.max(0, Math.min(100, p.x)), Math.max(0, Math.min(100, p.y))].map(v => +v.toFixed(1)); },
-    nombres(ver) { capa('nombres').innerHTML = ver ? m.sitios.map(s => `<text class="lugar" x="${s.x}" y="${s.y}">${esc(s.n)}</text>`).join('') : ''; },
+    nombres(ver) { capa('nombres').innerHTML = ver ? acomodar(m.sitios).map(o => `<text class="lugar z-${/^([ABC]|Mid)$/.test(o.s.r) ? o.s.r : 'base'}${o.s.n === 'Sitio' ? ' sitio' : ''}" x="${o.x}" y="${o.y}">${esc(o.t)}</text>`).join('') : ''; },
     limpiar() { ['zonas', 'humos', 'lineas', 'fichas', 'extra'].forEach(c => capa(c).innerHTML = ''); }
   };
   mapa.nombres(op.nombres);
