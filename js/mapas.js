@@ -9,7 +9,7 @@ const VistaMapas = {
     e.tab = this.tabs.some(t => t[0] === tab) ? tab : 'lectura';
     Object.assign(e, { i: 0, paso: 0, quiz: null, nuevo: null });
     const D = MAPAS[e.m];
-    caja.innerHTML = `
+    caja.innerHTML = `<div class="ambiente" aria-hidden="true"><img src="${J.mapas[e.m].splash}" alt=""></div>
       <div class="carrusel" role="group" aria-label="Elegir mapa">${ROTACION.map(n => `<a href="#/mapas/${n}/${e.tab}" ${n === e.m ? 'aria-current="true"' : ''}><img src="${J.mapas[n].foto}" alt=""><span>${n}</span></a>`).join('')}</div>
       <div class="mesa">
         <section class="tablero" aria-label="Minimapa">

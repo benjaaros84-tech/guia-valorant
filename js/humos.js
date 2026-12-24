@@ -7,20 +7,24 @@ const mapasHumo = () => [...ROTACION, ...FUERA.filter(m => MAS_HUMOS[m])];
 const setsHumo = m => [...(MAPAS[m]?.humos || []), ...(MAS_HUMOS[m] || [])];
 
 function pintarHumos(c, A, [m0, z0] = []) {
-  let m = mapasHumo().includes(m0) ? m0 : ROTACION[0], bando = 'atk', zona = ZONAS.some(z => z[0] === z0) ? z0 : '', puestos, libres, sets, M;
+  let m = mapasHumo().includes(m0) ? m0 : ROTACION[0], bando = 'atk', zona = ZONAS.some(z => z[0] === z0) ? z0 : '', puestos, libres, sets, M, vistos = new Set();
   const h = hab(A.n, HUMO[A.n]);
   const grupo = l => l.map(x => `<button type="button" data-hm="${x}">${x}</button>`).join('');
   c.innerHTML = `<div class="filtros"><div class="filtro"><span id="fh-m">Mapa</span><div role="group" aria-labelledby="fh-m">${grupo(ROTACION)}</div></div>
       <div class="filtro"><span id="fh-f">Fuera de rotación</span><div role="group" aria-labelledby="fh-f">${grupo(mapasHumo().filter(x => !ROTACION.includes(x)))}</div></div>
-      <div class="filtro"><span id="fh-b">Bando</span><div role="group" aria-labelledby="fh-b"><button type="button" data-hb="atk">Ataque</button><button type="button" data-hb="def">Defensa</button></div></div>
-      <div class="filtro"><span id="fh-z">Zona</span><div role="group" aria-labelledby="fh-z" id="zonas-h"></div></div></div>
+      <div class="filtro z"><span id="fh-z">Zona</span><div role="group" aria-labelledby="fh-z" id="zonas-h"></div></div>
+      <div class="filtro s"><span id="fh-b">Bando</span><div role="group" aria-labelledby="fh-b"><button type="button" data-hb="atk">Ataque</button><button type="button" data-hb="def">Defensa</button></div></div></div>
     <div class="uso humos"><div><div class="lienzo" id="tab-h"></div><p class="nota">Pulsa un humo para ponerlo o quitarlo. Pulsa un lugar vacío del mapa para agregar el tuyo.</p></div>
     <div><p class="cuenta-h" role="status"></p><div class="acciones"><button type="button" class="btn principal" data-ha="coach">Llevar al Coach</button><button type="button" class="btn" data-ha="limpiar">Quitar todos</button></div><div id="sets-h"></div></div></div>`;
   const todos = () => sets.flatMap(s => s.p);
   const pon = s => { puestos = new Set(s ? s.p.map(p => p.i) : []); libres = []; };
-  const circulo = (x, y, on, attr, n, t) => `<g class="h-pos ${on ? 'on' : ''}" ${attr}><title>${esc(t)}</title><circle cx="${x}" cy="${y}" r="3.6"/>${on && h?.i ? `<image href="${h.i}" x="${x - 1.6}" y="${y - 1.6}" width="3.2" height="3.2"/>` : ''}${n ? `<g class="num"><circle cx="${x + 2.7}" cy="${y - 2.7}" r="1.5"/><text x="${x + 2.7}" y="${y - 2.7}">${n}</text></g>` : ''}</g>`;
+  /* solo se abre el humo recién puesto; los que ya estaban no se vuelven a animar */
+  let orden, ahora;
+  const circulo = (x, y, on, attr, n, t) => `<g class="h-pos ${on ? 'on' : ''}${on && ahora.add(x + ',' + y) && !vistos.has(x + ',' + y) ? ` nace" style="--i:${orden++}` : ''}" ${attr}><title>${esc(t)}</title><circle cx="${x}" cy="${y}" r="3.6"/>${on && h?.i ? `<image href="${h.i}" x="${x - 1.6}" y="${y - 1.6}" width="3.2" height="3.2"/>` : ''}${n ? `<g class="num"><circle cx="${x + 2.7}" cy="${y - 2.7}" r="1.5"/><text x="${x + 2.7}" y="${y - 2.7}">${n}</text></g>` : ''}</g>`;
   const pinta = () => {
+    orden = 0; ahora = new Set();
     M.capa('humos').innerHTML = todos().map(p => circulo(p.x, p.y, puestos.has(p.i), `data-hp="${p.i}"`, p.i + 1, p.n)).join('') + libres.map((p, i) => circulo(p[0], p[1], true, `data-hl="${i}"`, '', 'Humo tuyo')).join('');
+    vistos = ahora;
     $$('[data-hm]', c).forEach(b => b.setAttribute('aria-pressed', b.dataset.hm === m));
     $$('[data-hb]', c).forEach(b => b.setAttribute('aria-pressed', b.dataset.hb === bando));
     $('#sets-h', c).innerHTML = sets.map((s, i) => `<section class="set-h"><header><h3>${esc(s.n)}</h3><button type="button" class="btn" data-hs="${i}">Poner ${s.p.length > 1 ? 'los ' + s.p.length : 'este'}</button></header><p>${esc(s.d)}</p><div role="group" aria-label="Humos: ${esc(s.n)}">${s.p.map(p => `<button type="button" data-hp="${p.i}" aria-pressed="${puestos.has(p.i)}"><b>${p.i + 1}</b>${esc(p.n)}</button>`).join('')}</div></section>`).join('');
@@ -35,7 +39,7 @@ function pintarHumos(c, A, [m0, z0] = []) {
     if (zona && !cuantos(zona)) zona = '';
     $('#zonas-h', c).innerHTML = [['', 'Todas'], ...ZONAS].filter(([z]) => cuantos(z)).map(([z, n]) => `<button type="button" class="${z && 'z-' + z}" data-hz="${z}" aria-pressed="${z === zona}">${n}<small>${cuantos(z)}</small></button>`).join('');
     sets = del.map(s => ({ ...s, p: s.p.filter(p => !zona || p.z === zona).map(p => ({ ...p, i: i++ })) })).filter(s => s.p.length);
-    pon(sets[0]); M = crearMapa($('#tab-h', c), m, { nombres: true }); pinta();
+    vistos = new Set(); pon(sets[0]); M = crearMapa($('#tab-h', c), m, { nombres: true }); pinta();
   };
   c.onclick = e => {
     const b = e.target.closest('[data-hm],[data-hb],[data-hz],[data-hs],[data-hp],[data-hl],[data-ha]'), d = b?.dataset;

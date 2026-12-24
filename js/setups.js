@@ -65,7 +65,7 @@ const svgPieza = (a, [k, f, p], n, z) => {
 };
 
 function pintarSetups(c, A, [m0, s0] = []) {
-  let m = SITIOS[m0] ? m0 : ROTACION[0], s = SITIOS[m][s0] ? s0 : 'A', todo = false;
+  let m = SITIOS[m0] ? m0 : ROTACION[0], s = SITIOS[m][s0] ? s0 : 'A', todo = false, vista = null;
   c.innerHTML = `<p class="idea">Elige el mapa y el sitio que te toca defender.</p><div class="filtros"><div class="filtro"><span id="fs-m">Mapa</span><div role="group" aria-labelledby="fs-m">${ROTACION.map(x => `<button type="button" data-sm="${x}">${x}</button>`).join('')}</div></div><div class="filtro"><span id="fs-s">Sitio</span><div role="group" aria-labelledby="fs-s" id="sitios"></div></div></div><div id="setup"></div>`;
   const pinta = () => {
     $$('[data-sm]', c).forEach(b => b.setAttribute('aria-pressed', b.dataset.sm === m));
@@ -82,7 +82,9 @@ function pintarSetups(c, A, [m0, s0] = []) {
     const M = crearMapa($('#plano'), m, { nombres: todo }), P = [...S.p.flatMap(p => p[1] === 'punto' ? [p[2]] : [p[2].slice(0, 2), p[2].slice(2)]), S.q.y, S.q.p], X = P.map(p => p[0]), Y = P.map(p => p[1]);
     const w = todo ? 100 : Math.min(100, Math.max(30, Math.max(Math.max(...X) - Math.min(...X), Math.max(...Y) - Math.min(...Y)) + 12)), z = todo ? 1 : w / 62;
     const ini = l => Math.max(0, Math.min(100 - w, (Math.max(...l) + Math.min(...l)) / 2 - w / 2));
-    M.svg.setAttribute('viewBox', `${ini(X)} ${ini(Y)} ${w} ${w}`);
+    /* la cámara va del encuadre anterior al nuevo; en otro mapa parte del plano completo */
+    const cuadro = [ini(X), ini(Y), w, w];
+    encuadra(M.svg, vista?.m === m ? vista.c : [0, 0, 100, 100], cuadro); vista = { m, c: cuadro };
     M.svg.setAttribute('aria-label', `Plano de ${m}, sitio ${s}, con ${S.p.length} habilidades de ${A.n} numeradas`);
     M.capa('zonas').innerHTML = S.q.e.map(e => `<path class="entrada" stroke-width="${.5 * z}" d="M${e[0]} ${e[1]}L${e[2]} ${e[3]}"/>`).join('') + (todo ? '' : S.q.e.map(e => { const [x, y] = medio(e), dx = x - e[5], dy = y - e[6], d = Math.hypot(dx, dy) || 1; return `<text class="lugar" font-size="${1.9 * z}" style="font-size:${1.9 * z}px" x="${x + dx / d * 4.6 * z}" y="${y + dy / d * 4.6 * z}">${esc(e[4])}</text>`; }).join(''));
     if (!S.p.some(p => p[2][0] === S.q.y[0] && p[2][1] === S.q.y[1])) M.capa('fichas').innerHTML = `<g transform="translate(${S.q.y}) scale(${z}) translate(${S.q.y.map(v => -v)})">${svgFicha(A.n, ...S.q.y)}</g>`;

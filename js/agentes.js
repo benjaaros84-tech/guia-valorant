@@ -13,22 +13,27 @@ const VistaAgentes = {
   },
   lista(caja) {
     caja.innerHTML = `<section class="heroe" id="heroe"></section><section class="ancho"><h2 class="titulo">Elige un agente</h2><div class="roles-f" role="group" aria-label="Filtrar por rol"></div><div class="rejilla"></div></section>`;
-    const heroe = () => {
+    const heroe = cambia => {
+      $('#heroe').classList.toggle('cambia', !!cambia);
       const a = J.agentes[this.des];
-      $('#heroe').innerHTML = `${escena(a)}<div class="ancho"><div><p class="rol">${iconoRol(a)}${esc(a.rol)}</p><h1>${esc(a.n)}</h1><p class="consejo">${teclas(INICIO[a.n])}</p><a class="btn principal" href="#/agentes/${encodeURIComponent(a.n)}">Ver a ${esc(a.n)}</a></div>
-        <div class="empezar"><h2>Buenos para empezar</h2><div role="group" aria-label="Agentes para empezar">${Object.keys(INICIO).map(x => `<button type="button" data-des="${x}" aria-pressed="${x === a.n}" aria-label="${x}"><img src="${cara(x)}" alt=""></button>`).join('')}</div></div></div>`;
+      $('#heroe').innerHTML = `${escena(a)}<div class="ancho"><div><p class="rol">${iconoRol(a)}${esc(a.rol)}</p><h1>${esc(a.n)}</h1><p class="consejo">${teclas(INICIO[a.n])}</p><a class="btn principal" href="#/agentes/${encodeURIComponent(a.n)}">Ver a ${esc(a.n)}</a>
+        <div class="empezar"><h2>Buenos para empezar</h2><div role="group" aria-label="Agentes para empezar">${Object.keys(INICIO).map(x => `<button type="button" data-des="${x}" aria-pressed="${x === a.n}" aria-label="${x}"><img src="${cara(x)}" alt=""></button>`).join('')}</div></div></div></div>`;
     };
     const rejilla = () => {
       const T = ordenados(), R = Object.keys(ROLES);
       $('.roles-f', caja).innerHTML = [['Todos', T.length], ...R.map(r => [r, T.filter(a => a.rol === r).length])].map(([r, n]) => `<button type="button" class="btn" data-rol="${r}" aria-pressed="${r === this.rol}">${r === 'Todos' ? '' : iconoRol(T.find(a => a.rol === r))}${r}<small>${n}</small></button>`).join('');
-      $('.rejilla', caja).innerHTML = T.filter(a => this.rol === 'Todos' || a.rol === this.rol).map(a => `<a class="carta" style="--c:#${esc(a.col || '20303c')}" href="#/agentes/${encodeURIComponent(a.n)}"><img loading="lazy" src="${a.retrato || a.cara}" alt=""><span>${esc(a.n)}</span>${iconoRol(a)}</a>`).join('');
+      const g = $('.rejilla', caja), ve = r => this.rol === 'Todos' || r === this.rol;
+      if (g.children.length) return reordena([...g.children], () => [...g.children].forEach(x => x.hidden = !ve(x.dataset.rl)));
+      g.innerHTML = T.map(a => `<a class="carta" data-n="${esc(a.n)}" data-rl="${esc(a.rol)}" ${ve(a.rol) ? '' : 'hidden'} style="--c:#${esc(a.col || '20303c')}" href="#/agentes/${encodeURIComponent(a.n)}"><img loading="lazy" src="${a.retrato || a.cara}" alt=""><span>${esc(a.n)}</span>${iconoRol(a)}</a>`).join('');
     };
     caja.onclick = e => {
       const d = e.target.closest('[data-des]'), r = e.target.closest('[data-rol]');
-      if (d) { this.des = d.dataset.des; heroe(); $(`[data-des="${this.des}"]`).focus(); }
+      if (d) { if (d.dataset.des === this.des) return; this.des = d.dataset.des; heroe(true); $(`[data-des="${this.des}"]`).focus(); }
       if (r) { this.rol = r.dataset.rol; rejilla(); $(`[data-rol="${this.rol}"]`).focus(); }
     };
     heroe(); rejilla();
+    /* deja listos los retratos para que el cambio no parpadee */
+    Object.keys(INICIO).forEach(n => { new Image().src = J.agentes[n].retrato; });
   },
 
   tabs: [['resumen', 'Resumen'], ['habilidades', 'Habilidades'], ['lineups', 'Lineups'], ['combos', 'Combos'], ['armas', 'Armas'], ['counters', 'Counters'], ['videos', 'Videos']],
@@ -42,8 +47,8 @@ const VistaAgentes = {
     this.t = tabs.some(x => x[0] === t) ? t : t === 'combos' ? 'lineups' : tabs[0][0];
     const L = ordenados(), i = L.indexOf(A), url = x => '#/agentes/' + encodeURIComponent(x.n), ant = L.at(i - 1), sig = L[(i + 1) % L.length], fl = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
     caja.innerHTML = `<section class="heroe de-ficha">${escena(A)}<div class="ancho"><nav class="vecinos" aria-label="Otros agentes"><a class="btn" href="${url(ant)}">${fl('m15 5-7 7 7 7')}${esc(ant.n)}</a><a class="btn" href="${url(sig)}">${esc(sig.n)}${fl('m9 5 7 7-7 7')}</a></nav>
-      <div><p class="rol">${iconoRol(A)}${esc(A.rol)}</p><h1>${esc(A.n)}</h1><div class="fila-habs">${A.hab.map(h => `<span><img src="${h.i || ''}" alt="">${esc(h.n)}</span>`).join('')}</div></div></div></section>
-      <div class="ancho"><nav class="pestanas" aria-label="Secciones de ${esc(A.n)}">${tabs.map(([k, n]) => `<a href="${url(A)}/${k}" ${k === this.t ? 'aria-current="page"' : ''}>${n}</a>`).join('')}</nav><div id="hoja"></div></div>`;
+      <div><p class="rol">${iconoRol(A)}${esc(A.rol)}</p><h1>${esc(A.n)}</h1><div class="fila-habs">${A.hab.map(h => `<a href="${url(A)}/habilidades"><img src="${h.i || ''}" alt=""><span>${esc(h.n)}</span><kbd>${h.k}</kbd></a>`).join('')}</div></div></div></section>
+      <div class="ancho"><nav class="pestanas fija" aria-label="Secciones de ${esc(A.n)}">${tabs.map(([k, n]) => `<a href="${url(A)}/${k}" ${k === this.t ? 'aria-current="page"' : ''}>${n}</a>`).join('')}</nav><div id="hoja"></div></div>`;
     this[this.t]($('#hoja'), A, KIT[A.n], AGENTES[A.n], url(A), r);
     /* abre la pestaña activa a la vista en pantallas angostas */
     const act = $('.pestanas [aria-current]', caja); act.parentNode.scrollLeft = act.offsetLeft - 24;

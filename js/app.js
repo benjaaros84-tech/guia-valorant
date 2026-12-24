@@ -1,20 +1,48 @@
 const SECCIONES = { agentes: ['Agentes', VistaAgentes], lineups: ['Lineups', VistaLineups], mapas: ['Mapas', VistaMapas], jugar: ['Cómo jugar', VistaGuia], coach: ['Coach', Coach] };
-let activa = null, anterior = '';
+let activa = null, anterior = '', antes = {}, pulsado = null, yLista = 0;
+history.scrollRestoration = 'manual';
+document.addEventListener('click', e => { pulsado = e.target.closest('a'); }, true);
+/* elige cómo se pasa de una página a otra y luego la dibuja */
 function navegar() {
+  const [s, n = ''] = location.hash.replace(/^#\/?/, '').split('/').map(x => { try { return decodeURIComponent(x); } catch { return ''; } });
+  const k = SECCIONES[s] ? s : 'agentes', ag = k === 'agentes' && J.agentes[n] ? n : '', de = antes, lista = de.k === 'agentes' && !de.ag;
+  antes = { k, ag };
+  if (lista) yLista = scrollY;
+  if (lista && ag) {
+    /* el nombre une la carta pulsada con la portada del agente */
+    const c = pulsado?.matches('.carta') ? pulsado : VistaAgentes.des === ag ? $('#heroe') : null;
+    if (c) c.style.viewTransitionName = 'agente';
+    return transicion('abre', () => { if (c) c.style.viewTransitionName = ''; dibujar(de); });
+  }
+  if (de.ag && k === 'agentes' && !ag) return transicion('cierra', () => {
+    dibujar(de); scrollTo(0, yLista);
+    const c = $$('.carta').find(x => x.dataset.n === de.ag);
+    if (c && !c.hidden) c.style.viewTransitionName = 'agente';
+  });
+  dibujar(de);
+}
+function dibujar(de) {
   const [s, ...resto] = location.hash.replace(/^#\/?/, '').split('/').map(x => { try { return decodeURIComponent(x); } catch { return ''; } });
   const k = SECCIONES[s] ? s : 'agentes', [n, vista] = SECCIONES[k];
   activa?.desmontar?.(); activa = vista;
   $('#nav').innerHTML = Object.entries(SECCIONES).map(([c, [t]]) => `<a href="#/${c}" ${c === k ? 'aria-current="page"' : ''}>${t}</a>`).join('');
   document.title = `${n}${resto[0] ? ': ' + resto[0] : ''} · Guía Valorant`;
-  const caja = document.createElement('div'); caja.className = 'vista ' + k;
+  const lugar = k + (k === 'agentes' ? resto[0] || '' : ''), sitio = k + (k === 'agentes' || k === 'mapas' ? resto[0] || '' : '');
+  const caja = document.createElement('div'); caja.className = 'vista ' + k + (sitio !== dibujar.sitio ? ' entra' : '');
+  /* el agente siguiente entra por la derecha y el anterior por la izquierda */
+  if (de.ag && k === 'agentes') { const L = ordenados().map(a => a.n), d = L.indexOf(resto[0]) - L.indexOf(de.ag); caja.style.setProperty('--dir', (Math.abs(d) > L.length / 2 ? -d : d) < 0 ? -1 : 1); }
+  dibujar.sitio = sitio; pintado = performance.now();
   $('#vista').replaceChildren(caja);
   vista.montar(caja, resto);
-  const lugar = k + (k === 'agentes' ? resto[0] || '' : '');
+  raya('nav', $('#nav [aria-current]'));
+  raya(sitio, $('nav.pestanas [aria-current]', caja));
   if (lugar !== anterior) scrollTo(0, 0);
+  /* al cambiar de pestaña con la página bajada, muestra el comienzo de la nueva */
+  else if ($('.fija') && scrollY > $('.heroe').offsetHeight) scrollTo(0, $('.heroe').offsetHeight);
   anterior = lugar;
 }
 async function iniciar() {
-  $('#vista').innerHTML = '<div class="cargando" role="status"><i></i><i></i><span>Cargando mapas y agentes</span></div>';
+  $('#vista').innerHTML = '<div class="cargando" role="status"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="10"/><path d="M16 2v9M16 21v9M2 16h9M21 16h9"/></svg><span>Cargando mapas y agentes</span></div>';
   try { await cargarJuego(); addEventListener('hashchange', navegar); navegar(); }
   catch (e) {
     console.error(e);
@@ -52,5 +80,6 @@ async function iniciar() {
   r.onmousedown = e => e.preventDefault();
   r.onclick = e => { const b = e.target.closest('[data-i]'); if (b) ir(+b.dataset.i); };
   q.onblur = cierra;
+  addEventListener('keydown', e => { if (e.key === '/' && !e.ctrlKey && !e.altKey && !e.metaKey && !e.target.closest('input, textarea, select') && !$('dialog[open]')) { e.preventDefault(); q.focus(); } });
 }
 iniciar();
