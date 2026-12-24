@@ -28,13 +28,13 @@ async function iniciar() {
   const cierra = () => { r.hidden = true; q.setAttribute('aria-expanded', 'false'); q.removeAttribute('aria-activedescendant'); sel = -1; };
   const busca = () => {
     const p = consulta(q.value); if (!p.length) return cierra();
-    const va = t => coincide(p, t), clips = buscarClips(clipsDe('').filter(c => c.t), q.value).l, u = encodeURIComponent, A = Object.values(J.agentes);
+    const va = t => coincide(p, t), pz = partirZona(p), clips = buscarClips(clipsDe('').filter(c => c.t), q.value).l, u = encodeURIComponent, A = Object.values(J.agentes);
     const l = [...A.filter(a => va(a.n)).map(a => ['#/agentes/' + u(a.n), a.cara, a.n, a.rol]),
       ...ROTACION.filter(va).map(m => ['#/mapas/' + m, J.mapas[m].foto, m, 'Mapa']),
       ...FUERA.filter(va).map(m => ['#/lineups/' + m, J.mapas[m].foto, m, 'Lineups, fuera de rotación']),
       ...A.flatMap(a => a.hab.filter(h => va(h.n + ' ' + a.n)).map(h => ['#/agentes/' + u(a.n) + '/habilidades', h.i, h.n, a.n + ', ' + h.k])).filter(x => !va(x[3].split(',')[0])),
       ...Object.keys(PLAN).flatMap(a => Object.entries(SITIOS).flatMap(([m, o]) => Object.keys(o).map(s => [a, m, s]))).filter(([a, m, s]) => va(`setup ${a} ${m} sitio ${s}`) && /set/.test(plano(q.value))).map(([a, m, s]) => [`#/agentes/${a}/setups/${m}/${s}`, cara(a), `Setup en ${m}, sitio ${s}`, a]),
-      ...(/hum|smok/i.test(q.value) ? Object.keys(HUMO).flatMap(a => mapasHumo().map(m => [a, m])).filter(([a, m]) => va(`humos ${a} ${m}`)).map(([a, m]) => [`#/agentes/${a}/humos/${m}`, cara(a), `Humos en ${m}`, a + ', pizarra']).slice(0, 4) : []),
+      ...(/hum|smok/i.test(q.value) ? Object.keys(HUMO).flatMap(a => mapasHumo().map(m => [a, m])).filter(([a, m]) => coincide(pz.resto, `humos ${a} ${m}`) && (!pz.z || setsHumo(m).some(x => x.p.some(y => zonaHumo(m, x.n, y[2]) === pz.z)))).map(([a, m]) => [`#/agentes/${a}/humos/${m}${pz.z ? '/' + pz.z : ''}`, cara(a), `Humos en ${m}${pz.z ? ', ' + (pz.z === 'Mid' ? 'medio' : 'zona ' + pz.z) : ''}`, a + ', pizarra']).slice(0, 4) : []),
       ...clips.map(c => [c, cara(c.a), c.n, c.a + ', ' + c.m])].slice(0, 8);
     if (clips.length > 1) l.push(['#/lineups/todos/' + u(q.value.trim()), cara(clips[0].a), `Ver los ${clips.length} clips`, 'Con filtros']);
     this_l = l; sel = -1; q.removeAttribute('aria-activedescendant');

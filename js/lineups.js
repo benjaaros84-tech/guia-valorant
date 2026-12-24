@@ -1,6 +1,6 @@
 /* Explorador de lineups: un clip por lineup. Lo usan la sección Lineups y la ficha de cada agente. */
 const VERTICAL = c => c.h === 1;
-const clipPropio = l => ({ a: l.a, m: l.m, k: l.k, s: l.l, t: 'lineup', n: l.n, d: l.d, id: l.v, i: 0, f: 0, h: 0, c: 'Tu video', mio: 1 });
+const clipPropio = l => ({ a: l.a, m: l.m, k: l.k, s: l.l, t: 'lineup', z: zonaDe(l.m, l.n), n: l.n, d: l.d, id: l.v, i: 0, f: 0, h: 0, c: 'Tu video', mio: 1 });
 /* Qué es cada clip, según el agente y la habilidad. Lineup: solo proyectiles que se lanzan con mira fija.
    Lo que no está aquí (impulsos, teletransportes, definitivas…) no es un lineup: solo sale como ejemplo en Habilidades. */
 const TIPO = {
@@ -12,7 +12,7 @@ const tipoDe = (a, k, n = '') => /one-way/i.test(n) ? 'oneway' : !k && a === 'Hu
 const TIPOS = { lineup: ['Lineups', 'lineup', 'lineups'], oneway: ['One-ways', 'one-way', 'one-ways'], muro: ['Muros', 'muro', 'muros'], setup: ['Setups', 'setup', 'setups'] };
 const clipsTipo = (a, ...t) => clipsDe(a).filter(c => t.includes(c.t));
 const clipsDe = a => [...leer('lineups', []).filter(l => l.v && (!a || l.a === a)).map(clipPropio),
-  ...[...Object.entries(CLIPS), ...Object.entries(ONEWAYS)].filter(([n]) => !a || n === a).flatMap(([n, l]) => l.map(([m, k, s, t, id, i, f, h, p, c]) => ({ a: n, m, k, s, t: tipoDe(n, k, t), n: t, id, i, f, h, p, c: c || AUTORES[id] || 'YouTube' })))];
+  ...[...Object.entries(CLIPS), ...Object.entries(ONEWAYS)].filter(([n]) => !a || n === a).flatMap(([n, l]) => l.map(([m, k, s, t, id, i, f, h, p, c]) => ({ a: n, m, k, s, t: tipoDe(n, k, t), z: zonaDe(m, t), n: t, id, i, f, h, p, c: c || AUTORES[id] || 'YouTube' })))];
 /* Los tramos de un mismo video comparten miniatura: se muestran con su mapa y su habilidad */
 const mini = c => `<span class="mini-v">${c.f ? `<img class="foto" loading="lazy" src="${J.mapas[c.m].foto}" alt="">${hab(c.a, c.k) ? `<img class="sello" src="${hab(c.a, c.k).i}" alt="">` : ''}<time>${c.f - c.i} s</time>` : `<img loading="lazy"${c.h ? ' class="vert"' : ''} src="https://i.ytimg.com/vi/${esc(c.id)}/hqdefault.jpg" alt="">`}${c.k ? `<kbd>${esc(c.k)}</kbd>` : ''}</span>`;
 const bandoTxt = s => ({ atk: 'Ataque', def: 'Defensa' })[s] || '';
@@ -21,20 +21,20 @@ const fechaClip = p => !p ? '' : p === '?' ? '<p class="nota">Fecha sin comproba
 
 class Explorador {
   constructor(caja, { agente = '', mapa = '', tipos = Object.keys(TIPOS), tipo = '', texto = '', alElegir } = {}) {
-    Object.assign(this, { caja, fijo: agente, tipos, e: { a: agente, m: mapa, k: '', s: '', t: tipo }, q: texto, tope: 24, alElegir });
-    caja.innerHTML = `<label class="busca-clip"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 5 5"/></svg><input type="search" autocomplete="off" aria-label="Buscar entre los clips" placeholder="${agente ? 'Haven sitio A' : 'Omen Haven one-way'}" value="${esc(texto)}"></label><div class="filtros"></div><div class="resumen-f"><p class="conteo" role="status"></p><button type="button" class="btn" data-limpia hidden>Quitar filtros</button></div><div class="clips"></div><div class="mas"></div>`;
+    Object.assign(this, { caja, fijo: agente, tipos, e: { a: agente, m: mapa, k: '', s: '', z: '', t: tipo }, q: texto, tope: 24, alElegir });
+    caja.innerHTML = `<label class="busca-clip"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 5 5"/></svg><input type="search" autocomplete="off" aria-label="Buscar entre los clips" placeholder="${agente ? 'Haven medio' : 'Flecha Sova Haven B'}" value="${esc(texto)}"></label><div class="filtros"></div><div class="resumen-f"><p class="conteo" role="status"></p><button type="button" class="btn" data-limpia hidden>Quitar filtros</button></div><div class="clips"></div><div class="mas"></div>`;
     const campo = $('.busca-clip input', caja);
     campo.oninput = () => { this.q = campo.value; this.tope = 24; this.pintar(); };
     caja.onclick = ev => {
-      if (ev.target.closest('[data-limpia]')) { this.q = campo.value = ''; Object.assign(this.e, { a: this.fijo, m: '', k: '', s: '', t: '' }); this.tope = 24; this.pintar(); campo.focus(); return this.alElegir?.(''); }
+      if (ev.target.closest('[data-limpia]')) { this.q = campo.value = ''; Object.assign(this.e, { a: this.fijo, m: '', k: '', s: '', z: '', t: '' }); this.tope = 24; this.pintar(); campo.focus(); return this.alElegir?.(''); }
       const b = ev.target.closest('[data-f]'), c = ev.target.closest('[data-clip]');
-      if (b) { const { f, v } = b.dataset; this.e[f] = v; if (f === 'a') { this.e.k = ''; if (!this.filtra().length) this.e.t = ''; } if (f === 't' && !this.filtra().length) this.e.k = ''; this.tope = 24; this.pintar(); $(`[data-f="${f}"][data-v="${CSS.escape(v)}"]`, caja)?.focus(); if (f === 'm') this.alElegir?.(v); }
+      if (b) { const { f, v } = b.dataset; this.e[f] = v; if (f === 'a') { this.e.k = ''; if (!this.filtra().length) this.e.t = ''; } if (f === 't' && !this.filtra().length) this.e.k = ''; if (f !== 'z' && !this.filtra().length) this.e.z = ''; this.tope = 24; this.pintar(); $(`[data-f="${f}"][data-v="${CSS.escape(v)}"]`, caja)?.focus(); if (f === 'm') this.alElegir?.(v); }
       else if (c) verClip(this.lista, +c.dataset.clip);
       else if (ev.target.closest('[data-mas]')) { const n = this.tope; this.tope += 24; this.pintar(); $$('[data-clip]', caja)[n]?.focus(); }
     };
     this.pintar();
   }
-  filtra(sin) { const e = this.e; return this.todos.filter(c => ['a', 'm', 'k', 's', 't'].every(f => f === sin || !e[f] || c[f] === e[f])); }
+  filtra(sin) { const e = this.e; return this.todos.filter(c => ['a', 'm', 'k', 's', 't', 'z'].every(f => f === sin || (f === 'z' && sin === 'm') || !e[f] || c[f] === e[f])); } /* la zona no bloquea mapas: al cambiar de mapa se quita si no existe */
   fila(f, t, ops, id = f) {
     const base = this.filtra(f);
     if (!ops.some(([v]) => v && (this.e[f] === v || base.some(x => x[f] === v)))) return '';
@@ -55,10 +55,12 @@ class Explorador {
       (!this.fijo && HUMO[e.a] ? `<div class="filtro"><span>Humos</span><div><a class="btn" href="#/agentes/${encodeURIComponent(e.a)}/humos">Ver la pizarra de humos de ${esc(e.a)}</a></div></div>` : '') +
       this.fila('m', 'Mapa', [['', 'Todos'], ...ROTACION.map(m => [m, m])]) +
       this.fila('m', 'Fuera de rotación', FUERA.map(m => [m, m]), 'fuera') +
+      this.fila('z', 'Zona', [['', 'Todas'], ...ZONAS.filter(([z]) => z !== 'C' || e.z === 'C' || this.filtra('z').some(c => c.z === 'C'))]) +
       (A ? this.fila('k', 'Habilidad', [['', 'Todas'], ...A.hab.filter(h => this.todos.some(c => c.a === e.a && c.k === h.k)).map(h => [h.k, h.k, h.i])]) : '') +
       this.fila('s', 'Bando', [['', 'Ambos'], ['atk', 'Ataque'], ['def', 'Defensa']]);
-    $('.conteo', this.caja).textContent = l.length ? `${b.parecido ? 'Sin coincidencia exacta. Lo más parecido: ' : ''}${l.length} ${l.length === 1 ? (T ? T[1] : 'clip') : (T ? T[2] + ', cada uno con su clip' : 'clips')}` : '';
-    $('[data-limpia]', this.caja).hidden = !l.length || !(this.q || e.m || e.k || e.s || e.t || (!this.fijo && e.a));
+    const sinZona = e.z ? this.filtra('z').filter(c => !c.z).length : 0;
+    $('.conteo', this.caja).textContent = l.length ? `${b.parecido ? 'Sin coincidencia exacta. Lo más parecido: ' : ''}${l.length} ${l.length === 1 ? (T ? T[1] : 'clip') : (T ? T[2] + ', cada uno con su clip' : 'clips')}${sinZona ? `. Hay ${sinZona} más que no indican la zona` : ''}` : '';
+    $('[data-limpia]', this.caja).hidden = !l.length || !(this.q || e.m || e.k || e.s || e.z || e.t || (!this.fijo && e.a));
     $('.clips', this.caja).innerHTML = l.length ? l.slice(0, this.tope).map((c, i) => `<button type="button" class="clip" data-clip="${i}">${mini(c)}<b>${esc(c.n)}</b><span class="datos">${this.fijo ? '' : esc(c.a) + ' · '}${esc(c.m)}${c.s ? ' · ' + bandoTxt(c.s) : ''}${c.mio ? ' · Mío' : ''}</span></button>`).join('')
       : `<div class="aviso-caja"><h3>${this.q ? `No hay clips para «${esc(this.q)}»` : 'No hay un clip con esta combinación'}</h3><p>${this.q ? 'Prueba con un agente, un mapa o un sitio, por ejemplo «Viper Bind B».' : FUERA.includes(e.m) ? 'Quita los filtros o búscalo en YouTube.' : 'Quita los filtros, o guarda uno tuyo: marcas el punto en el mapa y pegas el enlace del video.'}</p><div class="acciones"><button type="button" class="btn principal" data-limpia>Quitar filtros</button>${FUERA.includes(e.m) ? '' : `<a class="btn" href="#/mapas/${e.m || 'Summit'}/lineups">Agregar mi lineup</a>`}<a class="btn" target="_blank" rel="noopener" href="${buscarYT(`${e.a} ${e.m} ${this.q || (T ? T[1] : 'lineup')} shorts`)}">Buscar en YouTube</a></div></div>`;
     $('.mas', this.caja).innerHTML = l.length > this.tope ? `<button type="button" class="btn" data-mas>Mostrar más (${l.length - this.tope})</button>` : '';
