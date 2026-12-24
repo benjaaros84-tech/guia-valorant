@@ -70,6 +70,14 @@ footer { padding: 1.25rem max(1.25rem, calc((100% - 1240px) / 2)); border-top: 1
 .dibujo { fill: none; stroke: var(--ambar); stroke-width: .7; stroke-linecap: round; stroke-linejoin: round; } .agarre { fill: none; stroke: transparent; stroke-width: 3; }
 .etiqueta { font-size: 2.5px; font-weight: 800; fill: var(--ambar); paint-order: stroke; stroke: #12141a; stroke-width: .7px; } .mapa .etiqueta { pointer-events: all; }
 .pizarra .mapa { touch-action: none; cursor: crosshair; } .pizarra .mapa[data-her=mover] { cursor: default; } [data-her=mover] .ficha, [data-her=mover] .humo { cursor: grab; } [data-her=borrar] [data-f], [data-her=borrar] [data-s] { cursor: pointer; }
+.habilidad { --c: var(--oro); outline: none; } .habilidad.rival { --c: var(--mal); }
+.habilidad .area { fill: var(--c); fill-opacity: .2; stroke: var(--c); stroke-width: .3; pointer-events: none; } .habilidad .nube { fill: var(--humo); fill-opacity: .75; stroke: var(--c); stroke-width: .35; }
+.habilidad .muro { fill: none; stroke: var(--c); stroke-width: 1; stroke-linecap: round; } .habilidad .vuelo { fill: none; stroke: var(--c); stroke-width: .6; stroke-dasharray: 1.4 .9; }
+.habilidad rect { fill: #1b1a14; stroke: var(--c); stroke-width: .35; } .habilidad.rival rect { fill: #46252a; } .habilidad:focus-visible rect { stroke: #fff; stroke-width: .7; }
+.habilidad .toque { fill: transparent; stroke: none; } .tirador circle:last-child { fill: #fff; stroke: #12141a; stroke-width: .3; } .tirador { cursor: move; } [data-her=mover] .chapa, [data-her=mover] .habilidad .agarre, [data-her=mover] .nube { cursor: grab; }
+.poderes { display: grid; grid-template-columns: 1fr 1fr; gap: .35rem; margin: .75rem 0 1rem; } .poderes button { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: .55rem; min-height: 48px; padding: .35rem .55rem; text-align: left; background: var(--capa); border: 2px solid transparent; border-radius: var(--r); font-weight: 700; font-size: .92rem; line-height: 1.15; } .poderes img { width: 28px; height: 28px; object-fit: contain; } .poderes span { hyphens: auto; overflow-wrap: anywhere; }
+@media (max-width: 480px) { .poderes button { grid-template-columns: 22px minmax(0, 1fr) auto; gap: .35rem; padding: .35rem .4rem; font-size: .84rem; } .poderes img { width: 22px; height: 22px; } }
+ .poderes button:hover { background: var(--linea); } .poderes [aria-pressed=true] { border-color: var(--ambar); }
 .ficha:focus-visible { outline: none; } .ficha:focus-visible circle { stroke: var(--ambar); stroke-width: .9; }
 
 .idea { font-size: 1.08rem; color: var(--tiza); } .panel h1 + .idea { margin-top: .6rem; } .nota { font-size: .9rem; color: var(--suave); } .panel > .idea { color: var(--suave); }

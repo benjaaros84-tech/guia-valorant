@@ -12,6 +12,7 @@ Necesita internet: imágenes, minimapas y textos de habilidades vienen de valora
 - `js/datos-kit.js`: orden de compra, armas, combos, counters, usos en el mapa y videos largos por agente.
 - `js/datos-clips.js`: un clip por lineup: `[mapa, tecla, bando, nombre, video de YouTube, inicio, fin, vertical, año-mes]`. Inicio y fin en segundos; con 0 se ve el video completo.
 - `js/datos-setups.js`: entradas, planta y posición de cada sitio. `js/setups.js`: qué hace cada centinela con ellas (`PLAN`). `js/datos-fotos.js`: clips de donde salen las fotos.
+- `js/coach.js`: `FORMA` define cómo se dibuja cada habilidad en la pizarra (punto, humo, zona, muro, dirección o lanzamiento).
 - `js/datos-guia.js`: rondas, simulador, diagnóstico y videos generales.
 - `js/nucleo.js`: `ROTACION` define los mapas del menú y `FUERA` los que solo tienen lineups. Al cambiar la rotación, agrega el mapa nuevo también en `datos-mapas.js`.
 

@@ -15,8 +15,8 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("Guía Valorant")]
 [assembly: AssemblyProduct("Guía Valorant")]
 [assembly: AssemblyDescription("Guía interactiva de VALORANT en español")]
-[assembly: AssemblyVersion("1.0.1.0")]
-[assembly: AssemblyFileVersion("1.0.1.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
 
 static class Guia
 {

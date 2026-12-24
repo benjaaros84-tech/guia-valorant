@@ -19,7 +19,7 @@ Windows puede mostrar un aviso porque el programa no tiene firma digital. Se nec
 - **1.538 lineups:** cada uno con su propio clip. Se filtran por agente, mapa, habilidad y bando.
 - **112 setups de centinelas:** plano de cada sitio y fotos del juego.
 - **Mapas:** zonas, humos, jugadas animadas y composiciones.
-- **Coach:** pizarra para armar jugadas, diagnóstico y simulador de decisiones.
+- **Coach:** pizarra para armar jugadas con agentes y habilidades, diagnóstico y simulador de decisiones.
 
 Los setups, combos, humos y jugadas son propuestas: pruébalos en una partida personalizada. Los clips se eligieron por su título y algunos pueden estar desactualizados.
 

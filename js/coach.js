@@ -1,4 +1,32 @@
 /* Sección Coach: pizarra táctica, diagnóstico, simulador de decisiones y jugadores. */
+
+/* Cómo se dibuja cada habilidad en la pizarra, en orden Q E C X:
+   p punto, h humo, z zona (el borde ajusta el tamaño), l muro o cable (dos extremos), m dirección en la que mira, f lanzamiento (desde, hasta) */
+const FORMA = {
+  Astra: 'zhzl', Breach: 'fffm', Brimstone: 'zhzz', Chamber: 'mpzm', Clove: 'zhpp', Cypher: 'hmlp', Deadlock: 'zzzf', Fade: 'zzfm', Gekko: 'ffzf', Harbor: 'lhzl',
+  Hush: 'fzff', Iso: 'fplf', Jett: 'pfhp', 'KAY/O': 'fzzz', Killjoy: 'zmzz', Miks: 'fhzm', Neon: 'fflp', Omen: 'fhfp', Phoenix: 'zflp', Raze: 'pzff', Reyna: 'pppp',
+  Sage: 'zplp', Skye: 'ffzf', Sova: 'ffff', Tejo: 'fzfl', Veto: 'zzpp', Viper: 'hlzz', Vyse: 'lmzz', Waylay: 'fpzm', Yoru: 'fffp'
+};
+const formaDe = (a, k) => FORMA[a]?.['QECX'.indexOf(k)] || 'p';
+const COMO = {
+  p: 'Pulsa el mapa para colocarla.', h: 'Pulsa donde cae el humo.', z: 'Pulsa el mapa para colocarla, o arrastra desde el centro para elegir el tamaño.',
+  l: 'Arrastra de un extremo al otro.', m: 'Arrastra desde donde la colocas hacia donde mira.', f: 'Arrastra desde donde se lanza hasta donde cae.'
+};
+const dentro = v => +Math.max(0, Math.min(100, v)).toFixed(1);
+/* Si solo se pulsa, sin arrastrar, la habilidad sale con un tamaño inicial */
+const puntosHab = (f, k, [x, y]) => f === 'l' ? [[dentro(x - 5), y], [dentro(x + 5), y]] : f === 'm' ? [[x, y], [x, y < 12 ? y + 10 : dentro(y - 10)]] : f === 'z' ? (r => [[x, y], [x + r > 100 ? x - r : x + r, y].map(dentro)])(k === 'X' ? 10 : 4.5) : [[x, y]];
+function svgHab(s, i, tiradores) {
+  const h = hab(s.a, s.k), [a, b] = s.p, c = s.f === 'l' && b ? [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] : s.f === 'f' && b ? b : a;
+  const d = b ? Math.hypot(b[0] - a[0], b[1] - a[1]) : 0, u = b ? Math.atan2(b[1] - a[1], b[0] - a[0]) : 0;
+  const zona = s.f === 'h' ? `<circle class="nube" cx="${a[0]}" cy="${a[1]}" r="3.9"/>` : s.f === 'z' && b ? `<circle class="area" cx="${a[0]}" cy="${a[1]}" r="${d}"/>`
+    : s.f === 'm' && b ? `<path class="area" d="M${a}L${a[0] + Math.cos(u - .3) * d} ${a[1] + Math.sin(u - .3) * d}A${d} ${d} 0 0 1 ${a[0] + Math.cos(u + .3) * d} ${a[1] + Math.sin(u + .3) * d}Z"/>` : '';
+  /* la flecha termina antes del icono, para que se vea la punta */
+  const fin = s.f === 'f' && d > 4 ? [b[0] - Math.cos(u) * 2.9, b[1] - Math.sin(u) * 2.9] : b;
+  const linea = 'lf'.includes(s.f) && b ? `<path class="agarre" d="M${a}L${b}"/><path class="${s.f === 'l' ? 'muro' : 'vuelo'}" d="M${a}L${fin}"${s.f === 'f' && d > 4 ? ' marker-end="url(#punta)"' : ''}/>` : '';
+  const tira = !tiradores || !b ? '' : (s.f === 'l' ? [0, 1] : s.f === 'f' ? [0] : [1]).map(n => `<g class="tirador" data-t="${n}"><circle class="toque" cx="${s.p[n][0]}" cy="${s.p[n][1]}" r="2.3"/><circle cx="${s.p[n][0]}" cy="${s.p[n][1]}" r=".95"/></g>`).join('');
+  return `<g class="habilidad ${s.b === 'e' ? 'rival' : ''}" data-s="${i}" tabindex="0" role="img" aria-label="${esc(h?.n || s.k)}, ${esc(s.a)}${s.b === 'e' ? ', rival' : ''}"><title>${esc(h?.n || s.k)} (${esc(s.a)}${s.b === 'e' ? ', rival' : ''})</title>${zona}${linea}<g class="chapa" transform="translate(${c})"><circle class="toque" r="2.9"/><rect x="-1.9" y="-1.9" width="3.8" height="3.8" rx=".7"/><image href="${h?.i || ''}" x="-1.45" y="-1.45" width="2.9" height="2.9"/></g>${tira}</g>`;
+}
+
 const Coach = {
   t: 'pizarra',
   temas: [['pizarra', 'Pizarra'], ['diagnostico', 'Diagnóstico'], ['simulador', 'Simulador'], ['jugadores', 'Jugadores']],
@@ -10,24 +38,24 @@ const Coach = {
   desmontar() { clearInterval(this.reloj); this.reloj = null; document.onkeydown = null; },
 
   /* ---------- Pizarra ---------- */
-  P: null, her: 'mover', bando: 'a', ag: 'Omen',
+  P: null, her: 'mover', bando: 'a', ag: 'Omen', tecla: 'E',
   vacia: m => ({ m, n: '', c: 0, cuadros: [{ f: [], s: [], nota: '' }] }),
   desdeJugada(m, j) {
     this.P = { m, n: j.n, c: 0, cuadros: j.pasos.map((p, i) => ({
       f: Object.entries(VistaMapas.posiciones(j, i)).map(([a, [x, y]]) => ({ id: a, a, x, y, b: 'a' })),
-      s: [...(p.h || []).map(h => ({ t: 'humo', p: [h] })), ...(p.u || []).map(u => ({ t: 'flecha', p: [[u[2], u[3]], [u[4], u[5]]] }))], nota: p.t + ': ' + p.x })) };
+      s: [...(p.h || []).map(h => ({ t: 'humo', p: [h] })), ...(p.u || []).map(u => ({ t: 'hab', a: u[0], k: u[1], b: 'a', f: 'f', p: [[u[2], u[3]], [u[4], u[5]]] }))], nota: p.t + ': ' + p.x })) };
     this.guardarBorrador(); location.hash = '#/coach/pizarra';
   },
   guardarBorrador() { guardar('borrador', this.P); },
   valida(p) {
     const n = v => typeof v === 'number' && isFinite(v), par = q => Array.isArray(q) && q.length === 2 && q.every(n);
     if (!p || !J.mapas[p.m] || !Array.isArray(p.cuadros) || !p.cuadros.length || p.cuadros.length > 40) return null;
-    if (!p.cuadros.every(c => c && Array.isArray(c.f) && Array.isArray(c.s) && c.f.every(f => J.agentes[f.a] && n(f.x) && n(f.y)) && c.s.every(s => ['humo', 'flecha', 'trazo', 'texto'].includes(s.t) && Array.isArray(s.p) && s.p.length && s.p.every(par) && (s.t !== 'flecha' || s.p.length > 1)))) return null;
-    return { m: p.m, n: String(p.n || '').slice(0, 60), c: 0, cuadros: p.cuadros.map(c => ({ f: c.f.map(f => ({ id: String(f.id || uid()), a: f.a, x: f.x, y: f.y, b: f.b === 'e' ? 'e' : 'a' })), s: c.s.map(s => ({ t: s.t, p: s.p, x: s.x ? String(s.x).slice(0, 40) : undefined })), nota: String(c.nota || '').slice(0, 400) })) };
+    if (!p.cuadros.every(c => c && Array.isArray(c.f) && Array.isArray(c.s) && c.f.every(f => J.agentes[f.a] && n(f.x) && n(f.y)) && c.s.every(s => s && ['humo', 'flecha', 'trazo', 'texto', 'hab'].includes(s.t) && Array.isArray(s.p) && s.p.length && s.p.every(par) && (s.t !== 'flecha' || s.p.length > 1) && (s.t !== 'hab' || (hab(s.a, s.k) && /^[phzlmf]$/.test(s.f) && s.p.length < 3))))) return null;
+    return { m: p.m, n: String(p.n || '').slice(0, 60), c: 0, cuadros: p.cuadros.map(c => ({ f: c.f.map(f => ({ id: String(f.id || uid()), a: f.a, x: f.x, y: f.y, b: f.b === 'e' ? 'e' : 'a' })), s: c.s.map(s => s.t === 'hab' ? { t: 'hab', a: s.a, k: s.k, b: s.b === 'e' ? 'e' : 'a', f: s.f, p: s.p } : ({ t: s.t, p: s.p, x: s.x ? String(s.x).slice(0, 40) : undefined })), nota: String(c.nota || '').slice(0, 400) })) };
   },
   pizarra(c) {
     this.P ??= this.valida(leer('borrador')) || this.vacia('Summit');
-    const her = [['mover', 'Mover'], ['agente', 'Agente'], ['humo', 'Humo'], ['flecha', 'Flecha'], ['trazo', 'Lápiz'], ['texto', 'Texto'], ['borrar', 'Borrar']];
+    const her = [['mover', 'Mover'], ['agente', 'Agente'], ['hab', 'Habilidad'], ['humo', 'Humo'], ['flecha', 'Flecha'], ['trazo', 'Lápiz'], ['texto', 'Texto'], ['borrar', 'Borrar']];
     c.innerHTML = `<div class="mesa pizarra"><section class="tablero"><div class="herramientas" role="group" aria-label="Herramientas">${her.map(([k, n]) => `<button data-her="${k}">${n}</button>`).join('')}<button data-ac="deshacer">Deshacer</button></div>
         <div class="lienzo" id="lienzo"></div>
         <div class="cuadros"><div id="tira" role="group" aria-label="Pasos de la jugada"></div><button class="btn" data-ac="mas">Agregar paso</button><button class="btn" data-ac="quitar">Quitar paso</button><button class="btn principal" data-ac="play">Reproducir</button></div></section>
@@ -39,9 +67,10 @@ const Coach = {
     this.mapa = crearMapa($('#lienzo'), this.P.m, { nombres: true });
     this.hist = [];
     c.onclick = e => {
-      const h = e.target.closest('[data-her]'), a = e.target.closest('[data-ac]'), g = e.target.closest('[data-ag]'), b = e.target.closest('[data-b]'), q = e.target.closest('[data-c]:not(g)');
-      if (h) { this.her = h.dataset.her; this.ops(); }
-      if (g) { this.ag = g.dataset.ag; this.her = 'agente'; this.ops(); }
+      const h = e.target.closest('button[data-her]'), a = e.target.closest('[data-ac]'), g = e.target.closest('[data-ag]'), b = e.target.closest('[data-b]'), q = e.target.closest('[data-c]:not(g)'), k = e.target.closest('[data-k]');
+      if (h) { this.her = h.dataset.her; this.ops(); this.dib(); }
+      if (g) { this.ag = g.dataset.ag; if (this.her !== 'hab') this.her = 'agente'; this.ops(); $(`[data-ag="${CSS.escape(this.ag)}"]`)?.focus({ preventScroll: true }); }
+      if (k) { this.tecla = k.dataset.k; this.ops(); $(`[data-k=${this.tecla}]`).focus({ preventScroll: true }); }
       if (b) { this.bando = b.dataset.b; this.ops(); }
       if (q) { this.alto(); this.P.c = +q.dataset.c; this.dib(); }
       if (a) this.accion(a.dataset.ac, a.dataset.v);
@@ -65,20 +94,21 @@ const Coach = {
   ops() {
     $$('[data-her]').forEach(b => b.setAttribute('aria-pressed', b.dataset.her === this.her));
     this.mapa.svg.dataset.her = this.her;
-    const txt = { mover: 'Arrastra fichas y humos. Con el teclado: enfoca una ficha y usa las flechas; Supr la quita.', agente: 'Elige agente y bando, luego pulsa el mapa.', humo: 'Pulsa donde cae el humo.', flecha: 'Arrastra desde el inicio hasta el destino.', trazo: 'Dibuja a mano alzada.', borrar: 'Pulsa cualquier elemento para quitarlo.', texto: 'Escribe la etiqueta y pulsa el mapa.' }[this.her];
+    const txt = { mover: 'Arrastra fichas, habilidades y humos. Los puntos blancos cambian el tamaño o la dirección. Con el teclado: enfoca un elemento y usa las flechas; Supr lo quita.', hab: 'Elige el agente y la habilidad. ' + COMO[formaDe(this.ag, this.tecla)], agente: 'Elige agente y bando, luego pulsa el mapa.', humo: 'Pulsa donde cae el humo.', flecha: 'Arrastra desde el inicio hasta el destino.', trazo: 'Dibuja a mano alzada.', borrar: 'Pulsa cualquier elemento para quitarlo.', texto: 'Escribe la etiqueta y pulsa el mapa.' }[this.her];
     const txtPrev = $('#etq')?.value || '';
-    $('#ops').innerHTML = `<p class="nota">${txt}</p>` + (this.her === 'agente' ? pestanas([['a', 'Mi equipo'], ['e', 'Rival']], this.bando, 'data-b') + `<div class="paleta">${Object.values(J.agentes).sort((a, b) => a.rol.localeCompare(b.rol) || a.n.localeCompare(b.n)).map(a => `<button data-ag="${esc(a.n)}" aria-pressed="${a.n === this.ag}" title="${esc(a.n)}"><img src="${a.cara}" alt="${esc(a.n)}"></button>`).join('')}</div>` : '') + (this.her === 'texto' ? `<label>Etiqueta<input id="etq" maxlength="40" value="${esc(txtPrev || 'Señal')}"></label>` : '');
+    $('#ops').innerHTML = `<p class="nota">${txt}</p>` + (this.her === 'agente' || this.her === 'hab' ? pestanas([['a', 'Mi equipo'], ['e', 'Rival']], this.bando, 'data-b') + (this.her === 'hab' ? `<div class="poderes" role="group" aria-label="Habilidades de ${esc(this.ag)}">${J.agentes[this.ag].hab.map(h => `<button type="button" data-k="${h.k}" aria-pressed="${h.k === this.tecla}"><img src="${h.i || ''}" alt=""><span>${esc(h.n)}</span><kbd>${h.k}</kbd></button>`).join('')}</div>` : '') + `<div class="paleta">${Object.values(J.agentes).sort((a, b) => a.rol.localeCompare(b.rol) || a.n.localeCompare(b.n)).map(a => `<button data-ag="${esc(a.n)}" aria-pressed="${a.n === this.ag}" title="${esc(a.n)}"><img src="${a.cara}" alt="${esc(a.n)}"></button>`).join('')}</div>` : '') + (this.her === 'texto' ? `<label>Etiqueta<input id="etq" maxlength="40" value="${esc(txtPrev || 'Señal')}"></label>` : '');
   },
   dib() {
     const q = this.cq(), M = this.mapa, forma = (s, i) => {
       const p = s.p;
+      if (s.t === 'hab') return svgHab(s, i, this.her === 'mover' && !this.reloj);
       if (s.t === 'humo') return `<g data-s="${i}">${svgHumo(p[0][0], p[0][1])}</g>`;
       if (s.t === 'texto') return `<g data-s="${i}"><text class="etiqueta" x="${p[0][0]}" y="${p[0][1]}">${esc(s.x)}</text></g>`;
       const d = s.t === 'flecha' ? [p[0], p.at(-1)] : p, pts = d.map(v => v.join()).join(' ');
       return `<g data-s="${i}"><polyline class="agarre" points="${pts}"/><polyline class="dibujo" points="${pts}" ${s.t === 'flecha' ? 'marker-end="url(#punta)"' : ''}/></g>`;
     };
     M.capa('humos').innerHTML = q.s.map((s, i) => s.t === 'humo' ? forma(s, i) : '').join('');
-    M.capa('lineas').innerHTML = q.s.map((s, i) => s.t !== 'humo' ? forma(s, i) : '').join('');
+    M.capa('lineas').innerHTML = [s => s.t !== 'hab', s => s.t === 'hab'].map(v => q.s.map((s, i) => s.t !== 'humo' && v(s) ? forma(s, i) : '').join('')).join('');
     M.capa('fichas').innerHTML = q.f.map((f, i) => svgFicha(f.a, f.x, f.y, f.b, `data-f="${i}" tabindex="0"`)).join('');
     $('#tira').innerHTML = this.P.cuadros.map((_, i) => `<button data-c="${i}" aria-pressed="${i === this.P.c}" aria-label="Paso ${i + 1}">${i + 1}</button>`).join('');
     $('#pm').value = this.P.m; if ($('#pn').value !== this.P.n) $('#pn').value = this.P.n;
@@ -96,8 +126,8 @@ const Coach = {
       const p = this.mapa.punto(e), q = this.cq(), f = e.target.closest('[data-f]'), s = e.target.closest('[data-s]');
       if (this.her === 'mover') {
         if (!f && s === null) return;
-        if (!f && q.s[+s.dataset.s].t !== 'humo' && q.s[+s.dataset.s].t !== 'texto') return;
-        this.marca(); ar = f ? { o: q.f[+f.dataset.f] } : { h: q.s[+s.dataset.s] };
+        if (!f && !['humo', 'texto', 'hab'].includes(q.s[+s.dataset.s].t)) return;
+        this.marca(); ar = f ? { o: q.f[+f.dataset.f] } : { h: q.s[+s.dataset.s], t: e.target.closest('[data-t]')?.dataset.t, de: p, p0: structuredClone(q.s[+s.dataset.s].p) };
       } else if (this.her === 'borrar') {
         if (!f && !s) return; this.marca();
         f ? q.f.splice(+f.dataset.f, 1) : q.s.splice(+s.dataset.s, 1); return this.fin();
@@ -106,13 +136,17 @@ const Coach = {
         if (this.her === 'agente') { const ya = q.f.find(x => x.a === this.ag && x.b === this.bando); ya ? Object.assign(ya, { x: p[0], y: p[1] }) : q.f.push({ id: uid(), a: this.ag, x: p[0], y: p[1], b: this.bando }); return this.fin(); }
         if (this.her === 'humo') { q.s.push({ t: 'humo', p: [p] }); return this.fin(); }
         if (this.her === 'texto') { const x = $('#etq').value.trim(); if (!x) { this.hist.pop(); avisar('Escribe primero la etiqueta.'); return; } q.s.push({ t: 'texto', p: [p], x }); return this.fin(); }
-        ar = { d: { t: this.her, p: [p, p] } }; q.s.push(ar.d);
+        if (this.her === 'hab') { const f = formaDe(this.ag, this.tecla), n = { t: 'hab', a: this.ag, k: this.tecla, b: this.bando, f, p: puntosHab(f, this.tecla, p) }; q.s.push(n); if ('ph'.includes(f)) return this.fin(); ar = { n, de: p }; this.dib(); }
+        else {
+        ar = { d: { t: this.her, p: [p, p] } }; q.s.push(ar.d); }
       }
       svg.setPointerCapture(e.pointerId); e.preventDefault();
     };
     svg.onpointermove = e => {
       if (!ar) return; const p = this.mapa.punto(e);
-      if (ar.o) [ar.o.x, ar.o.y] = p; else if (ar.h) ar.h.p = [p];
+      if (ar.o) [ar.o.x, ar.o.y] = p; else if (ar.n) { if (Math.hypot(p[0] - ar.de[0], p[1] - ar.de[1]) >= 1.5) ar.n.p = [ar.de, p]; }
+      else if (ar.t) ar.h.p[+ar.t] = p;
+      else if (ar.h) this.correr(ar.h, ar.p0, p[0] - ar.de[0], p[1] - ar.de[1]);
       else if (ar.d.t === 'flecha') ar.d.p[1] = p; else { const u = ar.d.p.at(-1); if (Math.hypot(u[0] - p[0], u[1] - p[1]) > .7) ar.d.p.push(p); }
       this.dib();
     };
@@ -122,12 +156,18 @@ const Coach = {
       ar = null; this.fin();
     };
     svg.onkeydown = e => {
-      const f = e.target.closest?.('[data-f]'); if (!f) return;
-      const i = +f.dataset.f, d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key], o = this.cq().f[i];
-      if (d) { this.marca(); o.x = Math.max(0, Math.min(100, o.x + d[0])); o.y = Math.max(0, Math.min(100, o.y + d[1])); }
-      else if (e.key === 'Delete') { this.marca(); this.cq().f.splice(i, 1); } else return;
-      e.preventDefault(); this.fin(); $(`[data-f="${i}"]`, svg)?.focus();
+      const f = e.target.closest?.('[data-f]'), g = e.target.closest?.('.habilidad'); if (!f && !g) return;
+      const i = +(f ? f.dataset.f : g.dataset.s), d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key], o = f ? this.cq().f[i] : this.cq().s[i];
+      if (d && g) { this.marca(); this.correr(o, o.p, d[0], d[1]); }
+      else if (d) { this.marca(); o.x = Math.max(0, Math.min(100, o.x + d[0])); o.y = Math.max(0, Math.min(100, o.y + d[1])); }
+      else if (e.key === 'Delete') { this.marca(); (f ? this.cq().f : this.cq().s).splice(i, 1); } else return;
+      e.preventDefault(); this.fin(); $(f ? `[data-f="${i}"]` : `.habilidad[data-s="${i}"]`, svg)?.focus();
     };
+  },
+  /* mueve todos los puntos juntos, sin deformar la figura ni salirse del mapa */
+  correr(s, p0, dx, dy) {
+    const lim = (d, i) => Math.max(-Math.min(...p0.map(p => p[i])), Math.min(100 - Math.max(...p0.map(p => p[i])), d));
+    dx = lim(dx, 0); dy = lim(dy, 1); s.p = p0.map(([x, y]) => [dentro(x + dx), dentro(y + dy)]);
   },
   alto() { if (this.reloj) { clearInterval(this.reloj); this.reloj = null; cancelAnimationFrame(this.raf); this.dib(); } },
   avanzar() {
@@ -145,7 +185,7 @@ const Coach = {
     const P = this.P, lista = leer('jugadas', []);
     if (a !== 'play') this.alto();
     if (a === 'deshacer') { const h = this.hist.pop(); if (!h) return avisar('No hay nada que deshacer.'); this.P = JSON.parse(h); this.fin(); }
-    if (a === 'mas') { if (P.cuadros.length >= 40) return; this.marca(); const n = structuredClone(this.cq()); n.nota = ''; n.s = n.s.filter(s => s.t === 'humo'); P.cuadros.splice(P.c + 1, 0, n); P.c++; this.fin(); }
+    if (a === 'mas') { if (P.cuadros.length >= 40) return; this.marca(); const n = structuredClone(this.cq()); n.nota = ''; n.s = n.s.filter(s => s.t === 'humo' || (s.t === 'hab' && s.f !== 'f')); /* lo lanzado no se repite en el paso siguiente */ P.cuadros.splice(P.c + 1, 0, n); P.c++; this.fin(); }
     if (a === 'quitar') { this.marca(); P.cuadros.splice(P.c, 1); P.c = Math.min(P.c, P.cuadros.length - 1); this.fin(); }
     if (a === 'play') {
       if (this.reloj) return this.alto();
@@ -168,7 +208,7 @@ const Coach = {
   },
   listar() {
     const l = leer('jugadas', []);
-    $('#guardadas').innerHTML = l.length ? `<ul class="filas">${l.map((p, i) => `<li><button class="enlace" data-ac="abrir" data-v="${i}">${esc(p.n)}</button><span>${esc(p.m)}, ${p.cuadros.length} ${p.cuadros.length === 1 ? 'paso' : 'pasos'}</span><button class="enlace peligro" data-ac="eliminar" data-v="${i}" aria-label="Borrar ${esc(p.n)}">Borrar</button></li>`).join('')}</ul>` : '<p class="nota">Coloca agentes, agrega pasos y guarda. También puedes abrir cualquier jugada de la sección Mapas aquí para adaptarla.</p>';
+    $('#guardadas').innerHTML = l.length ? `<ul class="filas">${l.map((p, i) => `<li><button class="enlace" data-ac="abrir" data-v="${i}">${esc(p.n)}</button><span>${esc(p.m)}, ${p.cuadros.length} ${p.cuadros.length === 1 ? 'paso' : 'pasos'}</span><button class="enlace peligro" data-ac="eliminar" data-v="${i}" aria-label="Borrar ${esc(p.n)}">Borrar</button></li>`).join('')}</ul>` : '<p class="nota">Coloca agentes y habilidades, agrega pasos y guarda. También puedes abrir cualquier jugada de la sección Mapas aquí para adaptarla.</p>';
   },
 
   /* ---------- Diagnóstico ---------- */
