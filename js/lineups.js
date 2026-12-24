@@ -4,12 +4,12 @@ const clipPropio = l => ({ a: l.a, m: l.m, k: l.k, s: l.l, t: 'lineup', n: l.n, 
 /* Qué es cada clip, según el agente y la habilidad. Lineup: solo proyectiles que se lanzan con mira fija.
    Lo que no está aquí (impulsos, teletransportes, definitivas…) no es un lineup: solo sale como ejemplo en Habilidades. */
 const TIPO = {
-  lineup: { Sova: 'QEX', Viper: 'C', Brimstone: 'Q', Killjoy: 'C', 'KAY/O': 'QEC', Fade: 'QE', Gekko: 'CE', Raze: 'E', Phoenix: 'QE', Neon: 'Q', Skye: 'E', Yoru: 'Q', Tejo: 'Q', Deadlock: 'EX', Vyse: 'C', Miks: 'C', Hush: 'QE' },
-  humo: { Omen: 'E', Clove: 'E', Astra: 'E', Harbor: 'QE', Viper: 'QE', Miks: 'E', Brimstone: 'E' },
+  lineup: { Sova: 'QEX', Viper: 'QC', Brimstone: 'Q', Killjoy: 'C', 'KAY/O': 'QEC', Fade: 'QE', Gekko: 'CE', Raze: 'E', Phoenix: 'QE', Neon: 'Q', Skye: 'E', Yoru: 'Q', Tejo: 'Q', Deadlock: 'EX', Vyse: 'C', Miks: 'C', Hush: 'QE' },
+  muro: { Harbor: 'Q', Viper: 'E' }, /* los humos redondos no llevan clip: van en la pizarra de humos.js */
   setup: { Cypher: 'QEC', Chamber: 'C', Killjoy: 'QEX', Deadlock: 'QC', Vyse: 'QE', Veto: 'QE', Sage: 'C' }
 };
 const tipoDe = (a, k, n = '') => /one-way/i.test(n) ? 'oneway' : !k && a === 'Hush' ? 'lineup' : Object.keys(TIPO).find(t => TIPO[t][a]?.includes(k)) || '';
-const TIPOS = { lineup: ['Lineups', 'lineup', 'lineups'], oneway: ['One-ways', 'one-way', 'one-ways'], humo: ['Humos', 'humo', 'humos'], setup: ['Setups', 'setup', 'setups'] };
+const TIPOS = { lineup: ['Lineups', 'lineup', 'lineups'], oneway: ['One-ways', 'one-way', 'one-ways'], muro: ['Muros', 'muro', 'muros'], setup: ['Setups', 'setup', 'setups'] };
 const clipsTipo = (a, ...t) => clipsDe(a).filter(c => t.includes(c.t));
 const clipsDe = a => [...leer('lineups', []).filter(l => l.v && (!a || l.a === a)).map(clipPropio),
   ...[...Object.entries(CLIPS), ...Object.entries(ONEWAYS)].filter(([n]) => !a || n === a).flatMap(([n, l]) => l.map(([m, k, s, t, id, i, f, h, p, c]) => ({ a: n, m, k, s, t: tipoDe(n, k, t), n: t, id, i, f, h, p, c: c || AUTORES[id] || 'YouTube' })))];
@@ -41,14 +41,18 @@ class Explorador {
     return `<div class="filtro ${f}"><span id="ft-${id}">${t}</span><div role="group" aria-labelledby="ft-${id}">${ops.map(([v, n, img]) => { const c = v ? base.filter(x => x[f] === v).length : base.length; return `<button type="button" data-f="${f}" data-v="${esc(v)}" aria-pressed="${this.e[f] === v}" ${c || this.e[f] === v ? '' : 'disabled'}>${img ? `<img src="${img}" alt="">` : ''}${n}<small>${c}</small></button>`; }).join('')}</div></div>`;
   }
   pintar() {
-    const e = this.e; const b = buscarClips(clipsTipo(this.fijo, ...this.tipos), this.q); this.todos = b.l;
+    const e = this.e, tengo = clipsTipo(this.fijo, ...this.tipos), b = buscarClips(tengo, this.q); this.todos = b.l;
+    /* con un agente elegido solo se ofrecen los tipos que ese agente usa */
+    const suyos = this.tipos.filter(t => tengo.some(c => c.t === t && (!e.a || c.a === e.a)));
+    if (e.t && !suyos.includes(e.t)) e.t = '';
     /* lo escrito manda: si no hay nada de ese tipo, busca en todos */
     if (this.q && b.l.length && !this.filtra().length && this.filtra('t').length) e.t = '';
     const l = this.lista = this.filtra(), A = J.agentes[e.a], T = TIPOS[e.t || (this.tipos.length === 1 && this.tipos[0])];
     const conAlgo = new Set(this.todos.filter(c => !e.m || c.m === e.m).map(c => c.a));
     $('.filtros', this.caja).innerHTML =
       (this.fijo ? '' : `<div class="filtro a"><span id="ft-a">Agente</span><div role="group" aria-labelledby="ft-a"><button type="button" data-f="a" data-v="" aria-pressed="${!e.a}">Todos</button>${Object.values(J.agentes).sort((a, b) => a.n.localeCompare(b.n)).map(a => `<button type="button" class="cara" data-f="a" data-v="${esc(a.n)}" aria-pressed="${e.a === a.n}" ${e.a === a.n || conAlgo.has(a.n) ? '' : 'disabled'} aria-label="${esc(a.n)}" title="${esc(a.n)}"><img src="${a.cara}" alt=""></button>`).join('')}</div></div>`) +
-      (this.tipos.length > 1 ? this.fila('t', 'Tipo', [['', 'Todos'], ...this.tipos.map(t => [t, TIPOS[t][0]])]) : '') +
+      (suyos.length > 1 ? this.fila('t', 'Tipo', [['', 'Todos'], ...suyos.map(t => [t, TIPOS[t][0]])]) : '') +
+      (!this.fijo && HUMO[e.a] ? `<div class="filtro"><span>Humos</span><div><a class="btn" href="#/agentes/${encodeURIComponent(e.a)}/humos">Ver la pizarra de humos de ${esc(e.a)}</a></div></div>` : '') +
       this.fila('m', 'Mapa', [['', 'Todos'], ...ROTACION.map(m => [m, m])]) +
       this.fila('m', 'Fuera de rotación', FUERA.map(m => [m, m]), 'fuera') +
       (A ? this.fila('k', 'Habilidad', [['', 'Todas'], ...A.hab.filter(h => this.todos.some(c => c.a === e.a && c.k === h.k)).map(h => [h.k, h.k, h.i])]) : '') +
@@ -95,7 +99,7 @@ function verClip(lista, i) {
 
 const VistaLineups = {
   montar(caja, [m, texto = '']) {
-    caja.innerHTML = `<h1>Lineups</h1><p class="entrada">Lineups de proyectiles, one-ways, humos y setups de centinelas, cada uno con su clip.</p><div id="exp"></div>`;
+    caja.innerHTML = `<h1>Lineups</h1><p class="entrada">Lineups de proyectiles, one-ways, muros y setups de centinelas, cada uno con su clip. Los humos están en la pizarra de cada controlador.</p><div id="exp"></div>`;
     new Explorador($('#exp'), { tipo: texto ? '' : 'lineup', texto, mapa: [...ROTACION, ...FUERA].includes(m) ? m : '' });
   }
 };

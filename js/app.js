@@ -34,6 +34,7 @@ async function iniciar() {
       ...FUERA.filter(va).map(m => ['#/lineups/' + m, J.mapas[m].foto, m, 'Lineups, fuera de rotación']),
       ...A.flatMap(a => a.hab.filter(h => va(h.n + ' ' + a.n)).map(h => ['#/agentes/' + u(a.n) + '/habilidades', h.i, h.n, a.n + ', ' + h.k])).filter(x => !va(x[3].split(',')[0])),
       ...Object.keys(PLAN).flatMap(a => Object.entries(SITIOS).flatMap(([m, o]) => Object.keys(o).map(s => [a, m, s]))).filter(([a, m, s]) => va(`setup ${a} ${m} sitio ${s}`) && /set/.test(plano(q.value))).map(([a, m, s]) => [`#/agentes/${a}/setups/${m}/${s}`, cara(a), `Setup en ${m}, sitio ${s}`, a]),
+      ...(/hum|smok/i.test(q.value) ? Object.keys(HUMO).flatMap(a => mapasHumo().map(m => [a, m])).filter(([a, m]) => va(`humos ${a} ${m}`)).map(([a, m]) => [`#/agentes/${a}/humos/${m}`, cara(a), `Humos en ${m}`, a + ', pizarra']).slice(0, 4) : []),
       ...clips.map(c => [c, cara(c.a), c.n, c.a + ', ' + c.m])].slice(0, 8);
     if (clips.length > 1) l.push(['#/lineups/todos/' + u(q.value.trim()), cara(clips[0].a), `Ver los ${clips.length} clips`, 'Con filtros']);
     this_l = l; sel = -1; q.removeAttribute('aria-activedescendant');

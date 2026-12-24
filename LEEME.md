@@ -16,7 +16,8 @@ Necesita internet: imágenes, minimapas y textos de habilidades vienen de valora
 - `js/datos-guia.js`: rondas, simulador, diagnóstico y videos generales.
 - `js/datos-oneways.js`: más one-ways, con el mismo formato y el canal al final.
 - `js/buscar.js`: búsqueda por palabras; `IGUAL` traduce términos en inglés.
-- `js/lineups.js`: `TIPO` decide si una habilidad es lineup, humo o setup.
+- `js/humos.js`: pizarra de humos por agente. Los puntos salen de `humos` en `datos-mapas.js` y de `datos-humos.js`.
+- `js/lineups.js`: `TIPO` decide si una habilidad es lineup, muro o setup.
 - `js/nucleo.js`: `ROTACION` define los mapas del menú y `FUERA` los que solo tienen lineups. Al cambiar la rotación, agrega el mapa nuevo también en `datos-mapas.js`.
 
 ## Tus datos

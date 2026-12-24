@@ -16,7 +16,9 @@ Windows puede mostrar un aviso porque el programa no tiene firma digital. Se nec
 ## Qué trae
 
 - **30 agentes:** habilidades explicadas, orden de compra, combos, armas y counters.
-- **1.104 lineups de proyectiles, 117 one-ways, 100 humos y 203 setups en video:** cada agente muestra solo lo que le sirve. Se filtran por tipo, agente, mapa, habilidad y bando.
+- **1.124 lineups de proyectiles, 117 one-ways, 29 muros y 203 setups en video.** Se filtran por tipo, agente, mapa, habilidad y bando.
+- **Pizarra de humos:** 162 humos posibles en 13 mapas, para poner y quitar sobre el plano.
+- **Página a medida:** cada agente abre con lo que más usa: humos, setups, lineups o jugadas.
 - **112 planos de setups de centinelas:** plano de cada sitio y fotos del juego.
 - **Mapas:** zonas, humos, jugadas animadas y composiciones.
 - **Coach:** pizarra para armar jugadas con agentes y habilidades, diagnóstico y simulador de decisiones.
