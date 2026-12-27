@@ -1,0 +1,34 @@
+plugins { id 'com.android.application' version '8.7.3' }
+
+// Copia la misma web del proyecto dentro de la app
+def web = tasks.register('web', Copy) {
+    from('..') { include 'index.html', 'css/**', 'js/**', 'iconos/**' }
+    into layout.buildDirectory.dir('web')
+}
+
+android {
+    namespace 'cl.guia.valorant'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'cl.guia.valorant'
+        minSdk 26
+        targetSdk 34
+        versionCode Integer.parseInt(System.getenv('NUMERO') ?: '1')
+        versionName "1.${System.getenv('NUMERO') ?: '0'}"
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    sourceSets.main.assets.srcDir layout.buildDirectory.dir('web')
+    def clave = System.getenv('CLAVE_ARCHIVO')
+    if (clave) signingConfigs.create('propia') {
+        storeFile file(clave)
+        storePassword System.getenv('CLAVE_SECRETA')
+        keyAlias 'guia'
+        keyPassword System.getenv('CLAVE_SECRETA')
+    }
+    buildTypes.release {
+        minifyEnabled false
+        signingConfig clave ? signingConfigs.propia : signingConfigs.debug
+    }
+    lint { checkReleaseBuilds false }
+}
+preBuild.dependsOn web

@@ -203,8 +203,13 @@ const Coach = {
     }
     if (a === 'nueva') { this.marca(); this.P = this.vacia(P.m); this.fin(); }
     if (a === 'exportar') {
-      const u = URL.createObjectURL(new Blob([JSON.stringify(P)], { type: 'application/json' })), l = document.createElement('a');
-      l.href = u; l.download = `${(P.n || 'jugada').replace(/[^\p{L}\p{N}]+/gu, '-')}-${P.m}.json`; l.click(); setTimeout(() => URL.revokeObjectURL(u), 1000);
+      const nombre = `${(P.n || 'jugada').replace(/[^\p{L}\p{N}]+/gu, '-')}-${P.m}.json`, texto = JSON.stringify(P);
+      if (window.AppAndroid) return AppAndroid.guardar(nombre, texto);
+      const f = new File([texto], nombre, { type: 'application/json' });
+      /* en el iPhone la app instalada no descarga: se abre el menú Compartir */
+      if (navigator.standalone && navigator.canShare?.({ files: [f] })) return navigator.share({ files: [f] }).catch(() => {});
+      const u = URL.createObjectURL(f), l = document.createElement('a');
+      l.href = u; l.download = nombre; l.click(); setTimeout(() => URL.revokeObjectURL(u), 1000);
     }
     if (a === 'abrir') { const p = this.valida(lista[+v]); if (!p) return avisar('Esa jugada está dañada y no se puede abrir.'); this.P = p; this.guardarBorrador(); this.pizarra($('#tema')); }
     if (a === 'eliminar' && confirm(`¿Borrar «${lista[+v].n}»? No se puede deshacer.`)) { lista.splice(+v, 1); guardar('jugadas', lista); this.listar(); }

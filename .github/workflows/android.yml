@@ -1,0 +1,41 @@
+# Compila la app de Android y la deja en la versión «android» de Releases.
+name: Android
+on:
+  push:
+    branches: [main]
+    paths: ['android/**', 'js/**', 'css/**', 'iconos/**', 'index.html', '.github/workflows/android.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: android
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      NUMERO: ${{ github.run_number }}
+      CLAVE_SECRETA: ${{ secrets.ANDROID_CLAVE }}
+      CLAVE_B64: ${{ secrets.ANDROID_FIRMA }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.11.1' }
+      - name: Preparar la firma
+        run: |
+          if [ -n "$CLAVE_B64" ]; then
+            echo "$CLAVE_B64" | base64 -d > "$RUNNER_TEMP/firma.p12"
+            echo "CLAVE_ARCHIVO=$RUNNER_TEMP/firma.p12" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Sin los secretos ANDROID_FIRMA y ANDROID_CLAVE se usa una firma temporal: para actualizar habrá que desinstalar la app."
+          fi
+      - name: Compilar
+        run: gradle -p android assembleRelease --no-daemon
+      - name: Publicar
+        run: |
+          cp android/build/outputs/apk/release/*.apk Guia-Valorant.apk
+          gh release delete android --cleanup-tag -y || true
+          # --latest=false: «latest» tiene que seguir siendo la versión de Windows
+          gh release create android Guia-Valorant.apk --latest=false --target "$GITHUB_SHA" \
+            --title "Android 1.$NUMERO" --notes "Descarga Guia-Valorant.apk en el celular y ábrelo para instalar. Android 8 o superior."

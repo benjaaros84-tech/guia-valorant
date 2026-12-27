@@ -82,4 +82,6 @@ async function iniciar() {
   q.onblur = cierra;
   addEventListener('keydown', e => { if (e.key === '/' && !e.ctrlKey && !e.altKey && !e.metaKey && !e.target.closest('input, textarea, select') && !$('dialog[open]')) { e.preventDefault(); q.focus(); } });
 }
+/* Web instalada en el celular: abre sin conexión. No se usa en el programa de Windows ni en la app de Android. */
+if (location.protocol === 'https:' && !window.AppAndroid) navigator.serviceWorker?.register('sw.js').catch(() => {});
 iniciar();

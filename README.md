@@ -13,6 +13,17 @@ Guía interactiva de VALORANT en español, revisada para el parche 13.11. Eliges
 
 Windows puede mostrar un aviso porque el programa no tiene firma digital. Se necesita internet para las imágenes y los videos.
 
+### Android
+
+**[Descargar para Android (APK)](https://github.com/benjaaros84-tech/guia-valorant/releases/download/android/Guia-Valorant.apk)**
+
+Ábrelo en el celular y acepta instalar apps de esa fuente. Necesita Android 8 o superior.
+
+### iPhone
+
+1. Abre **https://benjaaros84-tech.github.io/guia-valorant/** en Safari.
+2. Toca Compartir y luego «Agregar a inicio».
+
 ## Qué trae
 
 - **30 agentes:** habilidades explicadas, orden de compra, combos, armas y counters.
@@ -25,7 +36,7 @@ Windows puede mostrar un aviso porque el programa no tiene firma digital. Se nec
 
 Los setups, combos, humos y jugadas son propuestas: pruébalos en una partida personalizada. Los clips se eligieron por su título y algunos pueden estar desactualizados.
 
-Tus jugadas y lineups se guardan solo en tu computador.
+Tus jugadas y lineups se guardan solo en el dispositivo donde los creas. Las jugadas se pueden exportar e importar.
 
 ## Modificarla
 

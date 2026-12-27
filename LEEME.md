@@ -22,6 +22,11 @@ Necesita internet: imágenes, minimapas y textos de habilidades vienen de valora
 - `js/lineups.js`: `TIPO` decide si una habilidad es lineup, muro o setup.
 - `js/nucleo.js`: `ROTACION` define los mapas del menú y `FUERA` los que solo tienen lineups. Al cambiar la rotación, agrega el mapa nuevo también en `datos-mapas.js`.
 
+## Celular
+- **Android:** `android/` muestra esta misma web dentro de una app. GitHub la compila sola con cada cambio en `main` (`.github/workflows/android.yml`) y la deja en la versión `android` de Releases.
+- **Firma:** los secretos `ANDROID_FIRMA` y `ANDROID_CLAVE` permiten actualizar sin desinstalar. Si se pierden, hay que desinstalar la app una vez.
+- **iPhone:** es la web publicada con GitHub Pages desde `main`. `manifest.webmanifest` y `sw.js` permiten instalarla y abrirla sin conexión.
+
 ## Tus datos
 Jugadas, lineups y jugadores se guardan solo en tu navegador. Las jugadas se pueden exportar e importar desde la pizarra.
 

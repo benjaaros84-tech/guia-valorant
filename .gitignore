@@ -1,2 +1,6 @@
 mantenimiento/
 salida/
+android/build/
+android/.gradle/
+*.p12
+*.jks
